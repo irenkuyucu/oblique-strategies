@@ -49,10 +49,14 @@ function TrayBox({ children }) {
       </mesh>
 
       {/* Deck slab inside */}
-      <mesh position={[0, T + 0.18, 0]}>
-        <boxGeometry args={[W - 2 * T - 0.15, 0.32, D - 2 * T - 0.15]} />
-        <meshBasicMaterial color="#f9f9f4" />
-      </mesh>
+      <RoundedBox
+      position={[0, T + 0.18, 0]}
+      args={[W - 2 * T - 0.15, 0.4, D - 2 * T - 0.15]} // width, height, depth
+      radius={0.08}     // tweak this for more/less rounding
+      smoothness={4}    // higher = smoother but heavier
+      >
+      <meshBasicMaterial color="#f9f9f4" />
+      </RoundedBox>
       {children}
     </group>
   );

@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
-import { RoundedBox } from "@react-three/drei";
 
 export default function Card({
   mode = "idle",
@@ -25,8 +24,10 @@ export default function Card({
   // Geometry proportions
   const W = 3.0; // width (x)
   const H = 1.85; // height (y)
-  const TH = 0.03; // thickness (z)  <-- IMPORTANT: thickness is Z
+  const TH = 0.008; // thickness (z)  <-- IMPORTANT: thickness is Z
+  const EDGE_RADIUS = Math.min(0.08, W * 0.04, H * 0.06);
   const PRESENT_Y = 4.35;
+  const TEXT_INSET = 0;
 
   const safeText = typeof text === "string" ? text : "";
 
@@ -60,7 +61,32 @@ export default function Card({
       return fallback;
     }
 
-    // Background
+    const radiusPx = Math.min(
+      (EDGE_RADIUS / W) * canvas.width,
+      (EDGE_RADIUS / H) * canvas.height
+    );
+    const padding = radiusPx * 4;
+
+    const roundedRectPath = (context, x, y, width, height, radius) => {
+      const r = Math.max(0, Math.min(radius, width / 2, height / 2));
+      context.beginPath();
+      context.moveTo(x + r, y);
+      context.lineTo(x + width - r, y);
+      context.arcTo(x + width, y, x + width, y + r, r);
+      context.lineTo(x + width, y + height - r);
+      context.arcTo(x + width, y + height, x + width - r, y + height, r);
+      context.lineTo(x + r, y + height);
+      context.arcTo(x, y + height, x, y + height - r, r);
+      context.lineTo(x, y + r);
+      context.arcTo(x, y, x + r, y, r);
+      context.closePath();
+    };
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.save();
+    roundedRectPath(ctx, 0, 0, canvas.width, canvas.height, radiusPx);
+    ctx.clip();
+
     ctx.fillStyle = "#f9f9f4";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
@@ -70,8 +96,7 @@ export default function Card({
     ctx.textBaseline = "middle";
     ctx.font = "56px system-ui, -apple-system, Segoe UI, Roboto, Arial";
 
-    // Word wrap
-    const maxWidth = canvas.width * 0.78;
+    const maxWidth = Math.max(0, canvas.width - padding * 2);
     const words = safeText.trim().length ? safeText.split(/\s+/) : [""];
 
     const lines = [];
@@ -95,23 +120,48 @@ export default function Card({
       ctx.fillText(l, canvas.width / 2, y);
       y += lineHeight;
     }
+    ctx.restore();
 
     const tex = new THREE.CanvasTexture(canvas);
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = 8;
     tex.generateMipmaps = false;
-    tex.minFilter = THREE.LinearFilter; // helps keep text visible/stable
+    tex.minFilter = THREE.LinearFilter;
     tex.magFilter = THREE.LinearFilter;
     tex.needsUpdate = true;
     return tex;
-  }, [safeText]);
+  }, [EDGE_RADIUS, H, W, safeText]);
 
   const matFrontWithText = useMemo(() => {
     const m = matFront.clone();
     m.map = textTex;
+    m.transparent = true;
+    m.alphaTest = 0.01;
     m.needsUpdate = true;
     return m;
   }, [matFront, textTex]);
+
+  const bodyGeometry = useMemo(() => {
+    const r = Math.min(EDGE_RADIUS, W / 2, H / 2);
+    const shape = new THREE.Shape();
+    shape.moveTo(r, 0);
+    shape.lineTo(W - r, 0);
+    shape.absarc(W - r, r, r, -Math.PI / 2, 0, false);
+    shape.lineTo(W, H - r);
+    shape.absarc(W - r, H - r, r, 0, Math.PI / 2, false);
+    shape.lineTo(r, H);
+    shape.absarc(r, H - r, r, Math.PI / 2, Math.PI, false);
+    shape.lineTo(0, r);
+    shape.absarc(r, r, r, Math.PI, Math.PI * 1.5, false);
+
+    const body = new THREE.ExtrudeGeometry(shape, {
+      depth: TH,
+      bevelEnabled: false,
+      steps: 1,
+    });
+    body.translate(-W / 2, -H / 2, -TH / 2);
+    return body;
+  }, [W, H, TH, EDGE_RADIUS]);
 
   useEffect(() => {
     return () => {
@@ -119,6 +169,7 @@ export default function Card({
       matBack.dispose();
       textTex.dispose();
       matFrontWithText.dispose?.();
+      bodyGeometry.dispose();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -199,9 +250,10 @@ export default function Card({
   <group ref={groupRef}>
     <group ref={tiltRef}>
       <mesh
-      material={[matBack, matBack, matBack, matBack, matFrontWithText, matBack]}
+        geometry={bodyGeometry}
+        material={matBack}
         onPointerDown={(e) => {
-        console.log("pointer down on card");
+          console.log("pointer down on card");
           if (mode !== "presented") return;
           e.stopPropagation();
 
@@ -251,8 +303,9 @@ export default function Card({
           t.userData.yaw = nextYaw;
           t.userData.pitch = nextPitch;
         }}
-      >
-        <boxGeometry args={[W, H, TH]} />
+      />
+      <mesh position={[0, 0, TH / 2 + 0.0005]} material={matFrontWithText}>
+        <planeGeometry args={[W - TEXT_INSET * 2, H - TEXT_INSET * 2]} />
       </mesh>
     </group>
   </group>
