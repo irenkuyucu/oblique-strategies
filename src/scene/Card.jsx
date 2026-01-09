@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 
-export default function Card({ mode = "idle", card = null }) {
+export default function Card({ mode = "idle", card = null, deckTopY = 0.5 }) {
   const groupRef = useRef(null);
   const tiltRef = useRef(null);
   
@@ -24,6 +24,7 @@ export default function Card({ mode = "idle", card = null }) {
   const TH = 0.008; // thickness (z)  <-- IMPORTANT: thickness is Z
   const EDGE_RADIUS = Math.min(0.08, W * 0.04, H * 0.06);
   const PRESENT_Y = 4.35;
+  const IDLE_LIFT = 0.002;
   const TEXT_INSET = 0;
 
   const bodyText = typeof card?.body === "string" ? card.body : "";
@@ -244,7 +245,7 @@ export default function Card({ mode = "idle", card = null }) {
   // Poses
   const pose = useMemo(() => {
     const idle = {
-      position: new THREE.Vector3(0, 0.49, 0),
+      position: new THREE.Vector3(0, deckTopY + TH / 2 + IDLE_LIFT, 0),
       // With geometry upright (XY face), rotate -90° around X to lie flat (face up)
       rotation: new THREE.Euler(+Math.PI / 2, 0, 0),
       scale: new THREE.Vector3(1, 1, 1),
@@ -257,7 +258,7 @@ export default function Card({ mode = "idle", card = null }) {
     };
 
     return mode === "presented" ? presented : idle;
-  }, [mode]);
+  }, [mode, deckTopY]);
 
   useFrame((_, delta) => {
   const g = groupRef.current;

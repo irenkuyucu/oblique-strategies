@@ -3,58 +3,95 @@ import { Canvas } from "@react-three/fiber";
 import Card from "./Card";
 import { CARDS } from "../data/cards";
 import * as THREE from "three";
-import { RoundedBox } from "@react-three/drei";
+import { RoundedBox, useTexture } from "@react-three/drei";
+
+const TRAY_W = 3.6; // width (x)
+const TRAY_D = 2.4; // depth (z)
+const TRAY_H = 0.7; // wall height (y)
+const TRAY_T = 0.12; // wall thickness
+const DECK_THICKNESS = 0.4;
+const DECK_Y = TRAY_T + 0.18;
+const DECK_TOP_Y = DECK_Y + DECK_THICKNESS / 2;
+const CARD_W = 3.0;
+const CARD_D = 1.85;
 
 function TrayBox({ children }) {
-  const W = 3.6; // width (x)
-  const D = 2.4; // depth (z)
-  const H = 0.7; // wall height (y)
-  const T = 0.12; // wall thickness
-
   // Floor sits on y=0; walls rise up.
   const floorY = 0;
-  const wallY = H / 2;
+  const wallY = TRAY_H / 2;
+
+  const leatherMap = useTexture("/textures/leather/Leather027_2K-JPG_Color.jpg");
+
+  useEffect(() => {
+    if (!leatherMap) return;
+    leatherMap.colorSpace = THREE.SRGBColorSpace;
+    leatherMap.wrapS = THREE.RepeatWrapping;
+    leatherMap.wrapT = THREE.RepeatWrapping;
+    leatherMap.repeat.set(0.7, 0.7);
+    leatherMap.anisotropy = 8;
+  }, [leatherMap]);
+
+  const wallMaterialProps = {
+    map: leatherMap,
+    color: "#ffffff",
+  };
 
   return (
     <group position={[0, -2.5, 0]}>
       {/* Floor */}
       <mesh position={[0, floorY, 0]}>
-        <boxGeometry args={[W, T, D]} />
-        <meshStandardMaterial color="#141414" roughness={0.97} metalness={0} />
+        <boxGeometry args={[TRAY_W, TRAY_T, TRAY_D]} />
+        <meshBasicMaterial {...wallMaterialProps} />
       </mesh>
 
       {/* Back wall */}
-      <mesh position={[0, wallY, -(D / 2) + T / 2]}>
-        <boxGeometry args={[W, H, T]} />
-        <meshStandardMaterial color="#141414" roughness={0.97} metalness={0} />
+      <mesh position={[0, wallY, -(TRAY_D / 2) + TRAY_T / 2]}>
+        <boxGeometry args={[TRAY_W, TRAY_H, TRAY_T]} />
+        <meshBasicMaterial {...wallMaterialProps} side={THREE.FrontSide} />
+      </mesh>
+      <mesh position={[0, wallY, -(TRAY_D / 2) + TRAY_T / 2]}>
+        <boxGeometry args={[TRAY_W, TRAY_H, TRAY_T]} />
+        <meshBasicMaterial {...wallMaterialProps} side={THREE.BackSide} />
       </mesh>
 
       {/* Front wall */}
-      <mesh position={[0, wallY, D / 2 - T / 2]}>
-        <boxGeometry args={[W, H, T]} />
-        <meshStandardMaterial color="#141414" roughness={0.97} metalness={0} />
+      <mesh position={[0, wallY, TRAY_D / 2 - TRAY_T / 2]}>
+        <boxGeometry args={[TRAY_W, TRAY_H, TRAY_T]} />
+        <meshBasicMaterial {...wallMaterialProps} side={THREE.FrontSide} />
+      </mesh>
+      <mesh position={[0, wallY, TRAY_D / 2 - TRAY_T / 2]}>
+        <boxGeometry args={[TRAY_W, TRAY_H, TRAY_T]} />
+        <meshBasicMaterial {...wallMaterialProps} side={THREE.BackSide} />
       </mesh>
 
       {/* Left wall */}
-      <mesh position={[-(W / 2) + T / 2, wallY, 0]}>
-        <boxGeometry args={[T, H, D]} />
-        <meshStandardMaterial color="#141414" roughness={0.97} metalness={0} />
+      <mesh position={[-(TRAY_W / 2) + TRAY_T / 2, wallY, 0]}>
+        <boxGeometry args={[TRAY_T, TRAY_H, TRAY_D]} />
+        <meshBasicMaterial {...wallMaterialProps} side={THREE.FrontSide} />
+      </mesh>
+      <mesh position={[-(TRAY_W / 2) + TRAY_T / 2, wallY, 0]}>
+        <boxGeometry args={[TRAY_T, TRAY_H, TRAY_D]} />
+        <meshBasicMaterial {...wallMaterialProps} side={THREE.BackSide} />
       </mesh>
 
       {/* Right wall */}
-      <mesh position={[W / 2 - T / 2, wallY, 0]}>
-        <boxGeometry args={[T, H, D]} />
-        <meshStandardMaterial color="#141414" roughness={0.97} metalness={0} />
+      <mesh position={[TRAY_W / 2 - TRAY_T / 2, wallY, 0]}>
+        <boxGeometry args={[TRAY_T, TRAY_H, TRAY_D]} />
+        <meshBasicMaterial {...wallMaterialProps} side={THREE.FrontSide} />
+      </mesh>
+      <mesh position={[TRAY_W / 2 - TRAY_T / 2, wallY, 0]}>
+        <boxGeometry args={[TRAY_T, TRAY_H, TRAY_D]} />
+        <meshBasicMaterial {...wallMaterialProps} side={THREE.BackSide} />
       </mesh>
 
       {/* Deck slab inside */}
       <RoundedBox
-      position={[0, T + 0.18, 0]}
-      args={[W - 2 * T - 0.15, 0.4, D - 2 * T - 0.15]} // width, height, depth
-      radius={0.08}     // tweak this for more/less rounding
-      smoothness={4}    // higher = smoother but heavier
+        position={[0, DECK_Y, 0]}
+        args={[CARD_W, DECK_THICKNESS, CARD_D]}
+        radius={0.08}
+        smoothness={4}
       >
-      <meshBasicMaterial color="#f9f9f4" />
+        <meshBasicMaterial color="#f9f9f4" />
       </RoundedBox>
       {children}
     </group>
@@ -119,7 +156,7 @@ export default function Scene() {
 
     {/* Box */}
     <TrayBox>
-      <Card mode={mode} card={currentCard} />
+      <Card mode={mode} card={currentCard} deckTopY={DECK_TOP_Y} />
     </TrayBox>
   </Canvas>
 );
