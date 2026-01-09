@@ -2,10 +2,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 
-export default function Card({
-  mode = "idle",
-  text = "Some text displayed on the card",
-}) {
+export default function Card({ mode = "idle", card = null }) {
   const groupRef = useRef(null);
   const tiltRef = useRef(null);
   
@@ -29,7 +26,8 @@ export default function Card({
   const PRESENT_Y = 4.35;
   const TEXT_INSET = 0;
 
-  const safeText = typeof text === "string" ? text : "";
+  const bodyText = typeof card?.body === "string" ? card.body : "";
+  const bulletItems = Array.isArray(card?.bullets) ? card.bullets : [];
 
   // Base materials
   const matFront = useMemo(
@@ -65,7 +63,8 @@ export default function Card({
       (EDGE_RADIUS / W) * canvas.width,
       (EDGE_RADIUS / H) * canvas.height
     );
-    const padding = radiusPx * 4;
+    const basePadding = radiusPx * 4;
+    const padding = bulletItems.length ? basePadding * 1.2 : basePadding;
 
     const roundedRectPath = (context, x, y, width, height, radius) => {
       const r = Math.max(0, Math.min(radius, width / 2, height / 2));
@@ -93,40 +92,100 @@ export default function Card({
     // Text
     ctx.fillStyle = "#262626";
     ctx.textBaseline = "middle";
-    ctx.font = "52px system-ui, -apple-system, Segoe UI, Roboto, Arial";
+    ctx.font = "48px system-ui, -apple-system, Segoe UI, Roboto, Arial";
 
     const maxWidth = Math.max(0, canvas.width - padding * 2);
-    const words = safeText.trim().length ? safeText.split(/\s+/) : [""];
-
-    const lines = [];
-    let line = "";
-    for (let i = 0; i < words.length; i++) {
-      const test = line ? `${line} ${words[i]}` : words[i];
-      if (ctx.measureText(test).width <= maxWidth) {
-        line = test;
-      } else {
-        if (line) lines.push(line);
-        line = words[i];
+    const wrapText = (value, width) => {
+      if (!value) return [""];
+      const words = value.trim().length ? value.split(/\s+/) : [""];
+      const lines = [];
+      let line = "";
+      for (let i = 0; i < words.length; i++) {
+        const test = line ? `${line} ${words[i]}` : words[i];
+        if (ctx.measureText(test).width <= width) {
+          line = test;
+        } else {
+          if (line) lines.push(line);
+          line = words[i];
+        }
       }
-    }
-    if (line) lines.push(line);
+      if (line) lines.push(line);
+      return lines;
+    };
 
-    const isSingleLine = lines.length <= 1;
-    ctx.textAlign = isSingleLine ? "center" : "left";
-    const maxLineWidth = lines.length
-      ? Math.max(...lines.map((l) => ctx.measureText(l).width))
+    const bodySegments = bodyText.split("\n");
+    const bodyLines = [];
+    for (const segment of bodySegments) {
+      if (segment === "") {
+        bodyLines.push("");
+        continue;
+      }
+      bodyLines.push(...wrapText(segment, maxWidth));
+    }
+
+    const bulletPrefix = "• ";
+    const bulletIndent = ctx.measureText(bulletPrefix).width;
+    const bulletLines = [];
+    for (const item of bulletItems) {
+      const wrapped = wrapText(
+        item,
+        Math.max(0, maxWidth - bulletIndent)
+      );
+      wrapped.forEach((lineText, index) => {
+        bulletLines.push({
+          text: lineText,
+          hasBullet: index === 0,
+        });
+      });
+    }
+
+    const bodyMaxWidth = bodyLines.length
+      ? Math.max(...bodyLines.map((l) => ctx.measureText(l).width))
+      : 0;
+    const bulletBlockWidth = bulletLines.length
+      ? Math.max(
+          ...bulletLines.map(
+            (line) => bulletIndent + ctx.measureText(line.text).width
+          )
+        )
       : 0;
 
+    const hasBullets = bulletLines.length > 0;
+
     const lineHeight = 72;
-    const totalHeight = lines.length * lineHeight;
+    const totalLines = bodyLines.length + bulletLines.length;
+    const totalHeight = totalLines * lineHeight;
     let y = canvas.height / 2 - totalHeight / 2 + lineHeight / 2;
 
-    const textX = isSingleLine
-      ? canvas.width / 2
-      : Math.max(padding, (canvas.width - maxLineWidth) / 2);
-    for (const l of lines.slice(0, 6)) {
-      ctx.fillText(l, textX, y);
-      y += lineHeight;
+    if (!hasBullets) {
+      const isSingleLine = bodyLines.length <= 1;
+      ctx.textAlign = isSingleLine ? "center" : "left";
+      const bodyTextX = isSingleLine
+        ? canvas.width / 2
+        : Math.max(padding, (canvas.width - bodyMaxWidth) / 2);
+      for (const l of bodyLines) {
+        ctx.fillText(l, bodyTextX, y);
+        y += lineHeight;
+      }
+    } else {
+      ctx.textAlign = "left";
+      const bodyTextX = padding;
+      for (const l of bodyLines) {
+        ctx.fillText(l, bodyTextX, y);
+        y += lineHeight;
+      }
+
+      const bulletX = Math.max(
+        padding,
+        canvas.width - padding - bulletBlockWidth
+      );
+      for (const line of bulletLines) {
+        if (line.hasBullet) {
+          ctx.fillText("•", bulletX, y);
+        }
+        ctx.fillText(line.text, bulletX + bulletIndent, y);
+        y += lineHeight;
+      }
     }
     ctx.restore();
 
@@ -138,7 +197,7 @@ export default function Card({
     tex.magFilter = THREE.LinearFilter;
     tex.needsUpdate = true;
     return tex;
-  }, [EDGE_RADIUS, H, W, safeText]);
+  }, [EDGE_RADIUS, H, W, bodyText, bulletItems]);
 
   const matFrontWithText = useMemo(() => {
     const m = matFront.clone();

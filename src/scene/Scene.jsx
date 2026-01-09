@@ -64,7 +64,7 @@ function TrayBox({ children }) {
 export default function Scene() {
   // Minimal state to drive Card pose
   const [mode, setMode] = useState("idle"); // "idle" | "presented"
-  const [currentCardText, setCurrentCardText] = useState(null);
+  const [currentCard, setCurrentCard] = useState(null);
   const [allowRedraws, setAllowRedraws] = useState(false);
   const [remainingCards, setRemainingCards] = useState(() => [...CARDS]);
 
@@ -84,7 +84,7 @@ export default function Scene() {
     }
     if (allowRedraws) {
     const i = Math.floor(Math.random() * CARDS.length);
-    setCurrentCardText(CARDS[i]);
+    setCurrentCard(CARDS[i]);
     setMode("presented");
     return;
     }
@@ -92,7 +92,7 @@ export default function Scene() {
     const deck = prev.length ? prev : [...CARDS];
     const i = Math.floor(Math.random() * deck.length);
     const picked = deck[i];
-    setCurrentCardText(picked);
+    setCurrentCard(picked);
     setMode("presented");
     return deck.filter((_, idx) => idx !== i);
   });
@@ -119,7 +119,7 @@ export default function Scene() {
 
     {/* Box */}
     <TrayBox>
-      <Card mode={mode} text={currentCardText} />
+      <Card mode={mode} card={currentCard} />
     </TrayBox>
   </Canvas>
 );
