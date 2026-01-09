@@ -16,7 +16,7 @@ export default function Card({
   const ROT_SENS = 0.007;
 
   // clamp limits (radians)
-  const MAX_PITCH = 0.55; // up/down tilt
+  const MAX_PITCH = 0.75; // up/down tilt
   const MAX_YAW = 0.75;   // left/right yaw
 
   const { camera } = useThree();
@@ -92,9 +92,8 @@ export default function Card({
 
     // Text
     ctx.fillStyle = "#262626";
-    ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.font = "56px system-ui, -apple-system, Segoe UI, Roboto, Arial";
+    ctx.font = "52px system-ui, -apple-system, Segoe UI, Roboto, Arial";
 
     const maxWidth = Math.max(0, canvas.width - padding * 2);
     const words = safeText.trim().length ? safeText.split(/\s+/) : [""];
@@ -112,12 +111,21 @@ export default function Card({
     }
     if (line) lines.push(line);
 
+    const isSingleLine = lines.length <= 1;
+    ctx.textAlign = isSingleLine ? "center" : "left";
+    const maxLineWidth = lines.length
+      ? Math.max(...lines.map((l) => ctx.measureText(l).width))
+      : 0;
+
     const lineHeight = 72;
     const totalHeight = lines.length * lineHeight;
     let y = canvas.height / 2 - totalHeight / 2 + lineHeight / 2;
 
+    const textX = isSingleLine
+      ? canvas.width / 2
+      : Math.max(padding, (canvas.width - maxLineWidth) / 2);
     for (const l of lines.slice(0, 6)) {
-      ctx.fillText(l, canvas.width / 2, y);
+      ctx.fillText(l, textX, y);
       y += lineHeight;
     }
     ctx.restore();
@@ -295,7 +303,7 @@ export default function Card({
           const curPitch = t.userData.pitch ?? 0;
 
           let nextYaw = curYaw + dx * ROT_SENS;
-          let nextPitch = curPitch - dy * ROT_SENS;
+          let nextPitch = curPitch + dy * ROT_SENS;
 
           nextYaw = THREE.MathUtils.clamp(nextYaw, -MAX_YAW, MAX_YAW);
           nextPitch = THREE.MathUtils.clamp(nextPitch, -MAX_PITCH, MAX_PITCH);

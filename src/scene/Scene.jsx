@@ -6,7 +6,6 @@ import * as THREE from "three";
 import { RoundedBox } from "@react-three/drei";
 
 function TrayBox({ children }) {
-  // Rough proportions. We’ll tune until it matches your wireframe.
   const W = 3.6; // width (x)
   const D = 2.4; // depth (z)
   const H = 0.7; // wall height (y)
@@ -113,7 +112,7 @@ export default function Scene() {
       scene.background = new THREE.Color("#d8d2c7");
     }}
   >
-    {/* Soft-ish global lighting (slightly brighter for porcelain) */}
+    {/* Soft global lighting */}
     <ambientLight intensity={1.2} />
     <directionalLight position={[5, 6, 4]} intensity={1.0} />
     <directionalLight position={[-4, 3, 6]} intensity={0.5} />
