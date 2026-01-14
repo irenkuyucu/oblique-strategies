@@ -292,6 +292,8 @@ export default function Scene({ allowRedraws = false }) {
     }
   }, [currentCard, mode, prefetchNext]);
 
+  const trayScale = isMobile ? 0.88 : 1;
+
   return (
     <Canvas
       camera={cameraProps}
@@ -308,9 +310,11 @@ export default function Scene({ allowRedraws = false }) {
       <directionalLight position={[-4, 3, 6]} intensity={0.5} />
 
       {/* Box */}
-      <TrayBox onDeckPointerDown={handlePrimaryAction}>
-        <Card mode={mode} card={currentCard} deckTopY={DECK_TOP_Y} />
-      </TrayBox>
+      <group scale={trayScale}>
+        <TrayBox onDeckPointerDown={handlePrimaryAction}>
+          <Card mode={mode} card={currentCard} deckTopY={DECK_TOP_Y} />
+        </TrayBox>
+      </group>
     </Canvas>
   );
 }
