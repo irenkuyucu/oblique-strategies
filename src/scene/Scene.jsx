@@ -39,7 +39,7 @@ const drawDeckCard = async ({ deckId, allowRedraws }) => {
   return response.json();
 };
 
-function TrayBox({ children }) {
+function TrayBox({ children, onDeckPointerDown }) {
   // Floor sits on y=0; walls rise up.
   const floorY = 0;
   const wallY = TRAY_H / 2;
@@ -114,6 +114,7 @@ function TrayBox({ children }) {
         args={[CARD_W, DECK_THICKNESS, CARD_D]}
         radius={0.08}
         smoothness={4}
+        onPointerDown={onDeckPointerDown}
       >
         <meshBasicMaterial color="#f9f9f4" />
       </RoundedBox>
@@ -122,11 +123,10 @@ function TrayBox({ children }) {
   );
 }
 
-export default function Scene() {
+export default function Scene({ allowRedraws = false }) {
   // Minimal state to drive Card pose
   const [mode, setMode] = useState("idle"); // "idle" | "presented"
   const [currentCard, setCurrentCard] = useState(null);
-  const [allowRedraws, setAllowRedraws] = useState(false);
   const [deckId, setDeckId] = useState(null);
   const drawingRef = useRef(false);
   const prefetchedRef = useRef(null);
@@ -238,26 +238,25 @@ export default function Scene() {
     }
   }, [allowRedraws, deckId]);
 
+  const handlePrimaryAction = useCallback(() => {
+    if (mode === "presented") {
+      setMode("idle");
+      return;
+    }
+    void drawCard();
+  }, [drawCard, mode]);
+
   useEffect(() => {
     const onKeyDown = (e) => {
       if (e.repeat) return;
-      if (e.code === "KeyR") {
-        e.preventDefault();
-        setAllowRedraws((v) => !v);
-        return;
-      }
       if (e.code !== "Space") return;
       e.preventDefault();
-      if (mode === "presented") {
-        setMode("idle");
-        return;
-      }
-      void drawCard();
+      handlePrimaryAction();
     };
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [drawCard, mode]);
+  }, [handlePrimaryAction]);
 
   useEffect(() => {
     clearPrefetch();
@@ -292,7 +291,7 @@ export default function Scene() {
       <directionalLight position={[-4, 3, 6]} intensity={0.5} />
 
       {/* Box */}
-      <TrayBox>
+      <TrayBox onDeckPointerDown={handlePrimaryAction}>
         <Card mode={mode} card={currentCard} deckTopY={DECK_TOP_Y} />
       </TrayBox>
     </Canvas>
