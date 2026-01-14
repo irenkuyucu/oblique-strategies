@@ -3,69 +3,207 @@ import Scene from "./scene/Scene";
 import "./App.css";
 
 export default function App() {
-  const [allowRedraws, setAllowRedraws] = useState(false);
-  const [overlayHeight, setOverlayHeight] = useState(0);
-  const bottomUiRef = useRef(null);
+  const allowRedraws = false;
+  const overlayHeight = 80;
+  const [isAboutOpen, setIsAboutOpen] = useState(false);
+  const aboutModalRef = useRef(null);
 
   useEffect(() => {
-    if (!bottomUiRef.current) return;
-    const updateOverlay = () => {
-      const height = bottomUiRef.current?.offsetHeight ?? 0;
-      setOverlayHeight(height);
-    };
+    if (!isAboutOpen) return undefined;
 
-    updateOverlay();
+    const modal = aboutModalRef.current;
+    if (!modal) return undefined;
 
-    if (typeof ResizeObserver !== "undefined") {
-      const observer = new ResizeObserver(updateOverlay);
-      observer.observe(bottomUiRef.current);
-      window.addEventListener("resize", updateOverlay);
-      return () => {
-        observer.disconnect();
-        window.removeEventListener("resize", updateOverlay);
-      };
+    const focusableSelector =
+      'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
+    const focusables = Array.from(modal.querySelectorAll(focusableSelector)).filter(
+      (el) => !el.hasAttribute("disabled")
+    );
+    const firstFocusable = focusables[0];
+    const lastFocusable = focusables[focusables.length - 1];
+
+    if (firstFocusable) {
+      firstFocusable.focus();
+    } else {
+      modal.focus();
     }
 
-    window.addEventListener("resize", updateOverlay);
-    return () => window.removeEventListener("resize", updateOverlay);
-  }, []);
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setIsAboutOpen(false);
+        return;
+      }
+
+      if (event.key !== "Tab" || focusables.length === 0) return;
+
+      if (event.shiftKey) {
+        if (document.activeElement === firstFocusable) {
+          event.preventDefault();
+          lastFocusable.focus();
+        }
+        return;
+      }
+
+      if (document.activeElement === lastFocusable) {
+        event.preventDefault();
+        firstFocusable.focus();
+      }
+    };
+
+    modal.addEventListener("keydown", handleKeyDown);
+    return () => {
+      modal.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isAboutOpen]);
 
   return (
     <div className="app">
       <Scene allowRedraws={allowRedraws} overlayHeight={overlayHeight} />
 
       <div className="ui">
-        <div className="bottom-overlay" ref={bottomUiRef}>
-          <div className="bottom-ui">
-            <div className="instruction-text">
-              <span className="desktop-text">
-                Press space to draw/return a card.
-              </span>
-              <span className="mobile-text">
-                Tap on the deck to draw/return a card.
-              </span>
-            </div>
-            <div className="redraw-toggle" aria-label="Redraws toggle">
-              <span className="redraw-label">Redraws:</span>
+        <header className="overlay header-overlay">
+          <div className="header-title">Oblique Strategies</div>
+        </header>
+
+        <footer className="overlay footer-overlay">
+          <div className="footer-left">© 1975 Brian Eno / Peter Schmidt</div>
+          <div className="footer-links" aria-label="Footer links">
+            <button
+              type="button"
+              className="footer-link"
+              onClick={() => setIsAboutOpen(true)}
+            >
+              About
+            </button>
+            <button type="button" className="footer-link">
+              Shuffle Deck
+            </button>
+            <button type="button" className="footer-link">
+              History
+            </button>
+          </div>
+        </footer>
+
+        {isAboutOpen ? (
+          <div
+            className="about-backdrop"
+            role="dialog"
+            aria-modal="true"
+            onClick={() => setIsAboutOpen(false)}
+          >
+            <div
+              className="about-modal"
+              onClick={(event) => event.stopPropagation()}
+              ref={aboutModalRef}
+              tabIndex={-1}
+            >
               <button
                 type="button"
-                className={`toggle-button${allowRedraws ? " is-active" : ""}`}
-                aria-pressed={allowRedraws}
-                onClick={() => setAllowRedraws(true)}
+                className="about-close"
+                aria-label="Close About popup"
+                onClick={() => setIsAboutOpen(false)}
               >
-                On
+                <img src="/icons/close.svg" alt="" aria-hidden="true" />
               </button>
-              <button
-                type="button"
-                className={`toggle-button${!allowRedraws ? " is-active" : ""}`}
-                aria-pressed={!allowRedraws}
-                onClick={() => setAllowRedraws(false)}
-              >
-                Off
-              </button>
+              <div className="about-content">
+                <div className="about-block about-title">
+                  About Oblique Strategies Web App
+                </div>
+                <div className="about-block">
+                  <div className="about-subheading">
+                    What is Oblique Strategies?
+                  </div>
+                  <div className="about-body">
+                    Oblique Strategies is a set of creative prompts conceived by
+                    Brian Eno and Peter Schmidt, first published in 1975. Each
+                    card offers a short prompt designed to break creative
+                    blocks, disrupt habits, and encourage lateral thinking. Over
+                    time, the deck evolved across multiple editions and became a
+                    quiet influence in music, design, and other creative fields.
+                  </div>
+                </div>
+                <div className="about-block">
+                  <div className="about-body">
+                    You can read more about the history of Oblique Strategies on
+                    Wikipedia:
+                  </div>
+                  <a
+                    className="about-link"
+                    href="https://en.wikipedia.org/wiki/Oblique_Strategies"
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    https://en.wikipedia.org/wiki/Oblique_Strategies
+                  </a>
+                </div>
+                <div className="about-block">
+                  <div className="about-body">
+                    You can buy the official deck (Fifth Ed., 2001) from Eno
+                    Shop:
+                  </div>
+                  <a
+                    className="about-link"
+                    href="https://enoshop.co.uk/products/oblique-strategies"
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    https://enoshop.co.uk/products/oblique-strategies
+                  </a>
+                </div>
+                <div className="about-block">
+                  <div className="about-subheading">How to use this app?</div>
+                  <div className="about-body">
+                    Tap or click the deck to draw a prompt. Read it, sit with
+                    it, and apply it to whatever you're working on. Use it as a
+                    nudge to change your perspective, make a decision, or
+                    unblock a stuck idea. The value comes from interpretation:
+                    There are no "correct" readings, only new directions and
+                    possibilities.
+                  </div>
+                </div>
+                <div className="about-block">
+                  <div className="about-subheading">
+                    Credits and copyright disclaimer
+                  </div>
+                  <div className="about-body">
+                    The original Oblique Strategies and all subsequent editions
+                    were created by Brian Eno, Peter Schmidt, and their
+                    collaborators. All rights to the original work belong to
+                    the authors. This is an unofficial, non-commercial digital
+                    adaptation and is not affiliated with or endorsed by the
+                    original creators or rights holders.
+                  </div>
+                </div>
+                <div className="about-block">
+                  <div className="about-subheading">Who built this app?</div>
+                  <div className="about-body">
+                    This app is a digital reproduction built by Iren Can
+                    Kuyucu as a personal project to make Oblique Strategies more
+                    accessible on the web.
+                  </div>
+                </div>
+                <div className="about-block">
+                  <div className="about-body">
+                    You can reach out to me at{" "}
+                    <a
+                      className="about-link"
+                      href="mailto:icankuyucu@gmail.com"
+                    >
+                      icankuyucu@gmail.com
+                    </a>
+                    .
+                  </div>
+                </div>
+                <div className="about-block">
+                  <div className="about-body">
+                    Made with love in Istanbul, January 2026.
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
-        </div>
+        ) : null}
       </div>
     </div>
   );
