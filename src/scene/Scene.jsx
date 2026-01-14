@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Canvas } from "@react-three/fiber";
+import { Canvas, useThree } from "@react-three/fiber";
 import Card from "./Card";
 import * as THREE from "three";
 import { RoundedBox, useTexture } from "@react-three/drei";
@@ -123,7 +123,29 @@ function TrayBox({ children, onDeckPointerDown }) {
   );
 }
 
-export default function Scene({ allowRedraws = false }) {
+function SceneContent({
+  mode,
+  currentCard,
+  onDeckPointerDown,
+  deckTopY,
+  trayScale,
+  overlayHeight,
+  isMobile,
+}) {
+  const { size, viewport } = useThree();
+  const worldPerPixel = viewport.height / size.height;
+  const yOffset = isMobile ? overlayHeight * worldPerPixel : 0;
+
+  return (
+    <group position={[0, yOffset, 0]} scale={trayScale}>
+      <TrayBox onDeckPointerDown={onDeckPointerDown}>
+        <Card mode={mode} card={currentCard} deckTopY={deckTopY} />
+      </TrayBox>
+    </group>
+  );
+}
+
+export default function Scene({ allowRedraws = false, overlayHeight = 0 }) {
   // Minimal state to drive Card pose
   const [mode, setMode] = useState("idle"); // "idle" | "presented"
   const [currentCard, setCurrentCard] = useState(null);
@@ -293,7 +315,7 @@ export default function Scene({ allowRedraws = false }) {
   return (
     <Canvas
       camera={{ position: [0, 6.0, 11.0], fov: 35 }}
-      style={{ width: "100%", height: "100%" }}
+      style={{ width: "100vw", height: "100vh" }}
       onCreated={({ gl, scene }) => {
         gl.outputColorSpace = THREE.SRGBColorSpace;
         gl.toneMapping = THREE.NoToneMapping;
@@ -306,11 +328,15 @@ export default function Scene({ allowRedraws = false }) {
       <directionalLight position={[-4, 3, 6]} intensity={0.5} />
 
       {/* Box */}
-      <group scale={trayScale}>
-        <TrayBox onDeckPointerDown={handlePrimaryAction}>
-          <Card mode={mode} card={currentCard} deckTopY={DECK_TOP_Y} />
-        </TrayBox>
-      </group>
+      <SceneContent
+        mode={mode}
+        currentCard={currentCard}
+        onDeckPointerDown={handlePrimaryAction}
+        deckTopY={DECK_TOP_Y}
+        trayScale={trayScale}
+        overlayHeight={overlayHeight}
+        isMobile={isMobile}
+      />
     </Canvas>
   );
 }

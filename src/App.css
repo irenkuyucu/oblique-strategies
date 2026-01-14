@@ -10,7 +10,6 @@ body,
   position: relative;
   width: 100vw;
   height: 100vh;
-  --ui-safe: 80px;
 }
 
 .app canvas {
@@ -20,17 +19,6 @@ body,
 @supports (height: 100dvh) {
   .app {
     height: 100dvh;
-  }
-}
-
-.scene-wrap {
-  width: 100vw;
-  height: calc(100vh - (var(--ui-safe) + env(safe-area-inset-bottom)));
-}
-
-@supports (height: 100dvh) {
-  .scene-wrap {
-    height: calc(100dvh - (var(--ui-safe) + env(safe-area-inset-bottom)));
   }
 }
 
@@ -51,12 +39,20 @@ body,
   line-height: 1.4;
 }
 
-.bottom-ui {
+.bottom-overlay {
   pointer-events: auto;
   position: absolute;
-  bottom: calc(18px + env(safe-area-inset-bottom));
-  left: 50%;
-  transform: translateX(-50%);
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: #d8d2c7;
+  padding: 24px 16px calc(24px + env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.bottom-ui {
   display: flex;
   align-items: center;
   gap: 12px;
