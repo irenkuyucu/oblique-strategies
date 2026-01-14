@@ -129,12 +129,30 @@ export default function Scene() {
   const [allowRedraws, setAllowRedraws] = useState(false);
   const [deckId, setDeckId] = useState(null);
   const drawingRef = useRef(false);
+  const prefetchedRef = useRef(null);
+  const prefetchingRef = useRef(false);
+
+  const clearPrefetch = useCallback(() => {
+    prefetchedRef.current = null;
+    prefetchingRef.current = false;
+  }, []);
 
   const drawCard = useCallback(async () => {
     if (drawingRef.current) return;
     drawingRef.current = true;
 
     try {
+      const prefetched = prefetchedRef.current;
+      if (prefetched && prefetched.allowRedraws === allowRedraws) {
+        prefetchedRef.current = null;
+        if (!allowRedraws && prefetched.deckId && prefetched.deckId !== deckId) {
+          setDeckId(prefetched.deckId);
+        }
+        setCurrentCard(prefetched.card);
+        setMode("presented");
+        return;
+      }
+
       if (allowRedraws) {
         const payload = await drawDeckCard({ allowRedraws: true });
         if (!payload.card) return;
@@ -167,6 +185,59 @@ export default function Scene() {
     }
   }, [allowRedraws, deckId]);
 
+  const prefetchNext = useCallback(async () => {
+    if (prefetchingRef.current) return;
+    if (prefetchedRef.current) return;
+    prefetchingRef.current = true;
+
+    try {
+      if (allowRedraws) {
+        const payload = await drawDeckCard({ allowRedraws: true });
+        if (!payload.card) return;
+        prefetchedRef.current = {
+          card: payload.card,
+          allowRedraws: true,
+        };
+        return;
+      }
+
+      let activeDeckId = deckId;
+      if (!activeDeckId) {
+        const payload = await createDeck();
+        if (!payload.card) return;
+        activeDeckId = payload.deckId;
+        setDeckId(activeDeckId);
+        prefetchedRef.current = {
+          card: payload.card,
+          deckId: activeDeckId,
+          allowRedraws: false,
+        };
+        return;
+      }
+
+      let payload = await drawDeckCard({
+        deckId: activeDeckId,
+        allowRedraws: false,
+      });
+      if (payload.exhausted) {
+        payload = await createDeck();
+        if (!payload.card) return;
+        activeDeckId = payload.deckId;
+        setDeckId(activeDeckId);
+      }
+      if (!payload.card) return;
+      prefetchedRef.current = {
+        card: payload.card,
+        deckId: activeDeckId,
+        allowRedraws: false,
+      };
+    } catch (error) {
+      console.error("Failed to prefetch card", error);
+    } finally {
+      prefetchingRef.current = false;
+    }
+  }, [allowRedraws, deckId]);
+
   useEffect(() => {
     const onKeyDown = (e) => {
       if (e.repeat) return;
@@ -187,6 +258,23 @@ export default function Scene() {
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [drawCard, mode]);
+
+  useEffect(() => {
+    clearPrefetch();
+    void prefetchNext();
+  }, [allowRedraws, clearPrefetch, prefetchNext]);
+
+  useEffect(() => {
+    if (mode === "presented") {
+      void prefetchNext();
+    }
+  }, [mode, prefetchNext]);
+
+  useEffect(() => {
+    if (mode === "idle" && !currentCard) {
+      void prefetchNext();
+    }
+  }, [currentCard, mode, prefetchNext]);
 
   return (
     <Canvas
