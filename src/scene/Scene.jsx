@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Canvas } from "@react-three/fiber";
+import { Canvas, useThree } from "@react-three/fiber";
 import Card from "./Card";
 import * as THREE from "three";
 import { RoundedBox, useTexture } from "@react-three/drei";
@@ -39,7 +39,7 @@ const drawDeckCard = async ({ deckId, allowRedraws }) => {
   return response.json();
 };
 
-function TrayBox({ children }) {
+function TrayBox({ children, onDeckPointerDown }) {
   // Floor sits on y=0; walls rise up.
   const floorY = 0;
   const wallY = TRAY_H / 2;
@@ -114,6 +114,7 @@ function TrayBox({ children }) {
         args={[CARD_W, DECK_THICKNESS, CARD_D]}
         radius={0.08}
         smoothness={4}
+        onPointerDown={onDeckPointerDown}
       >
         <meshBasicMaterial color="#f9f9f4" />
       </RoundedBox>
@@ -122,12 +123,34 @@ function TrayBox({ children }) {
   );
 }
 
-export default function Scene() {
+function SceneContent({
+  mode,
+  currentCard,
+  onDeckPointerDown,
+  deckTopY,
+  trayScale,
+  overlayHeight,
+  isMobile,
+}) {
+  const { size, viewport } = useThree();
+  const worldPerPixel = viewport.height / size.height;
+  const yOffset = isMobile ? overlayHeight * worldPerPixel : 0;
+
+  return (
+    <group position={[0, yOffset, 0]} scale={trayScale}>
+      <TrayBox onDeckPointerDown={onDeckPointerDown}>
+        <Card mode={mode} card={currentCard} deckTopY={deckTopY} />
+      </TrayBox>
+    </group>
+  );
+}
+
+export default function Scene({ allowRedraws = false, overlayHeight = 0 }) {
   // Minimal state to drive Card pose
   const [mode, setMode] = useState("idle"); // "idle" | "presented"
   const [currentCard, setCurrentCard] = useState(null);
-  const [allowRedraws, setAllowRedraws] = useState(false);
   const [deckId, setDeckId] = useState(null);
+  const [isMobile, setIsMobile] = useState(false);
   const drawingRef = useRef(false);
   const prefetchedRef = useRef(null);
   const prefetchingRef = useRef(false);
@@ -238,26 +261,37 @@ export default function Scene() {
     }
   }, [allowRedraws, deckId]);
 
+  const handlePrimaryAction = useCallback(() => {
+    if (mode === "presented") {
+      setMode("idle");
+      return;
+    }
+    void drawCard();
+  }, [drawCard, mode]);
+
   useEffect(() => {
     const onKeyDown = (e) => {
       if (e.repeat) return;
-      if (e.code === "KeyR") {
-        e.preventDefault();
-        setAllowRedraws((v) => !v);
-        return;
-      }
       if (e.code !== "Space") return;
       e.preventDefault();
-      if (mode === "presented") {
-        setMode("idle");
-        return;
-      }
-      void drawCard();
+      handlePrimaryAction();
     };
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [drawCard, mode]);
+  }, [handlePrimaryAction]);
+
+  useEffect(() => {
+    const media = window.matchMedia("(max-width: 720px)");
+    const handleChange = (event) => setIsMobile(event.matches);
+    setIsMobile(media.matches);
+    if (media.addEventListener) {
+      media.addEventListener("change", handleChange);
+      return () => media.removeEventListener("change", handleChange);
+    }
+    media.addListener(handleChange);
+    return () => media.removeListener(handleChange);
+  }, []);
 
   useEffect(() => {
     clearPrefetch();
@@ -276,6 +310,8 @@ export default function Scene() {
     }
   }, [currentCard, mode, prefetchNext]);
 
+  const trayScale = isMobile ? 0.8 : 1;
+
   return (
     <Canvas
       camera={{ position: [0, 6.0, 11.0], fov: 35 }}
@@ -292,9 +328,15 @@ export default function Scene() {
       <directionalLight position={[-4, 3, 6]} intensity={0.5} />
 
       {/* Box */}
-      <TrayBox>
-        <Card mode={mode} card={currentCard} deckTopY={DECK_TOP_Y} />
-      </TrayBox>
+      <SceneContent
+        mode={mode}
+        currentCard={currentCard}
+        onDeckPointerDown={handlePrimaryAction}
+        deckTopY={DECK_TOP_Y}
+        trayScale={trayScale}
+        overlayHeight={overlayHeight}
+        isMobile={isMobile}
+      />
     </Canvas>
   );
 }
