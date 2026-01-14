@@ -128,6 +128,7 @@ export default function Scene({ allowRedraws = false }) {
   const [mode, setMode] = useState("idle"); // "idle" | "presented"
   const [currentCard, setCurrentCard] = useState(null);
   const [deckId, setDeckId] = useState(null);
+  const [isMobile, setIsMobile] = useState(false);
   const drawingRef = useRef(false);
   const prefetchedRef = useRef(null);
   const prefetchingRef = useRef(false);
@@ -259,6 +260,22 @@ export default function Scene({ allowRedraws = false }) {
   }, [handlePrimaryAction]);
 
   useEffect(() => {
+    const media = window.matchMedia("(max-width: 720px)");
+    const handleChange = (event) => setIsMobile(event.matches);
+    setIsMobile(media.matches);
+    if (media.addEventListener) {
+      media.addEventListener("change", handleChange);
+      return () => media.removeEventListener("change", handleChange);
+    }
+    media.addListener(handleChange);
+    return () => media.removeListener(handleChange);
+  }, []);
+
+  const cameraProps = isMobile
+    ? { position: [0, 6.6, 13.2], fov: 32 }
+    : { position: [0, 6.0, 11.0], fov: 35 };
+
+  useEffect(() => {
     clearPrefetch();
     void prefetchNext();
   }, [allowRedraws, clearPrefetch, prefetchNext]);
@@ -277,7 +294,7 @@ export default function Scene({ allowRedraws = false }) {
 
   return (
     <Canvas
-      camera={{ position: [0, 6.0, 11.0], fov: 35 }}
+      camera={cameraProps}
       style={{ width: "100vw", height: "100vh" }}
       onCreated={({ gl, scene }) => {
         gl.outputColorSpace = THREE.SRGBColorSpace;
