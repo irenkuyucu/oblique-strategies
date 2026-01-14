@@ -3,9 +3,31 @@ import Scene from "./scene/Scene";
 import "./App.css";
 
 export default function App() {
-  const allowRedraws = false;
+  // const [allowRedraws, setAllowRedraws] = useState(false);
   const overlayHeight = 80;
   const [isAboutOpen, setIsAboutOpen] = useState(false);
+  const [shuffleSignal, setShuffleSignal] = useState(0);
+  const [isShuffling, setIsShuffling] = useState(false);
+  const shuffleTimeoutRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (shuffleTimeoutRef.current) {
+        clearTimeout(shuffleTimeoutRef.current);
+      }
+    };
+  }, []);
+
+  const handleShuffle = () => {
+    setShuffleSignal((value) => value + 1);
+    setIsShuffling(true);
+    if (shuffleTimeoutRef.current) {
+      clearTimeout(shuffleTimeoutRef.current);
+    }
+    shuffleTimeoutRef.current = setTimeout(() => {
+      setIsShuffling(false);
+    }, 800);
+  };
   const aboutModalRef = useRef(null);
 
   useEffect(() => {
@@ -58,8 +80,12 @@ export default function App() {
   }, [isAboutOpen]);
 
   return (
-    <div className="app">
-      <Scene allowRedraws={allowRedraws} overlayHeight={overlayHeight} />
+    <div className={`app${isShuffling ? " is-shuffling" : ""}`}>
+      <Scene
+        overlayHeight={overlayHeight}
+        shuffleSignal={shuffleSignal}
+        isShuffling={isShuffling}
+      />
 
       <div className="ui">
         <header className="overlay header-overlay">
@@ -73,14 +99,28 @@ export default function App() {
               type="button"
               className="footer-link"
               onClick={() => setIsAboutOpen(true)}
+              disabled={isShuffling}
             >
-              About
+              <span className="footer-link-label">About</span>
             </button>
-            <button type="button" className="footer-link">
-              Shuffle Deck
+            <button
+              type="button"
+              className={`footer-link footer-link--shuffle${
+                isShuffling ? " is-shuffling" : ""
+              }`}
+              onClick={handleShuffle}
+              disabled={isShuffling}
+            >
+              <span className="footer-link-label">
+                {isShuffling ? "Shuffling..." : "Shuffle Deck"}
+              </span>
             </button>
-            <button type="button" className="footer-link">
-              History
+            <button
+              type="button"
+              className="footer-link"
+              disabled={isShuffling}
+            >
+              <span className="footer-link-label">History</span>
             </button>
           </div>
         </footer>

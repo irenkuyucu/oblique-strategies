@@ -12,6 +12,11 @@ body,
   height: 100vh;
 }
 
+.app.is-shuffling {
+  pointer-events: none;
+  cursor: wait;
+}
+
 .app canvas {
   touch-action: none;
 }
@@ -62,12 +67,33 @@ body,
   border: none;
   background: none;
   color: inherit;
-  text-decoration: underline;
+  text-decoration: none;
   font: inherit;
   cursor: pointer;
   padding: 0;
 }
 
+.footer-link-label {
+  display: inline-block;
+  text-decoration: underline;
+}
+
+.footer-link.is-shuffling {
+  cursor: default;
+}
+
+.footer-link--shuffle {
+  min-width: 12ch;
+  text-align: center;
+}
+
+.footer-link--shuffle.is-shuffling .footer-link-label {
+  text-decoration: none;
+}
+
+.footer-link:disabled {
+  cursor: default;
+}
 .about-backdrop {
   position: absolute;
   inset: 0;
@@ -160,7 +186,7 @@ body,
 
   .about-modal {
     width: 90vw;
-    height: 75vh;
+    height: 70vh;
     padding: 40px 20px;
   }
 

@@ -145,7 +145,11 @@ function SceneContent({
   );
 }
 
-export default function Scene({ allowRedraws = false, overlayHeight = 0 }) {
+export default function Scene({
+  overlayHeight = 0,
+  shuffleSignal = 0,
+  isShuffling = false,
+}) {
   // Minimal state to drive Card pose
   const [mode, setMode] = useState("idle"); // "idle" | "presented"
   const [currentCard, setCurrentCard] = useState(null);
@@ -154,6 +158,7 @@ export default function Scene({ allowRedraws = false, overlayHeight = 0 }) {
   const drawingRef = useRef(false);
   const prefetchedRef = useRef(null);
   const prefetchingRef = useRef(false);
+  const lastShuffleRef = useRef(0);
 
   const clearPrefetch = useCallback(() => {
     prefetchedRef.current = null;
@@ -166,6 +171,7 @@ export default function Scene({ allowRedraws = false, overlayHeight = 0 }) {
 
     try {
       const prefetched = prefetchedRef.current;
+      /*
       if (prefetched && prefetched.allowRedraws === allowRedraws) {
         prefetchedRef.current = null;
         if (!allowRedraws && prefetched.deckId && prefetched.deckId !== deckId) {
@@ -183,6 +189,7 @@ export default function Scene({ allowRedraws = false, overlayHeight = 0 }) {
         setMode("presented");
         return;
       }
+      */
 
       if (!deckId) {
         const payload = await createDeck();
@@ -206,7 +213,7 @@ export default function Scene({ allowRedraws = false, overlayHeight = 0 }) {
     } finally {
       drawingRef.current = false;
     }
-  }, [allowRedraws, deckId]);
+  }, [deckId]);
 
   const prefetchNext = useCallback(async () => {
     if (prefetchingRef.current) return;
@@ -214,6 +221,7 @@ export default function Scene({ allowRedraws = false, overlayHeight = 0 }) {
     prefetchingRef.current = true;
 
     try {
+      /*
       if (allowRedraws) {
         const payload = await drawDeckCard({ allowRedraws: true });
         if (!payload.card) return;
@@ -223,6 +231,7 @@ export default function Scene({ allowRedraws = false, overlayHeight = 0 }) {
         };
         return;
       }
+      */
 
       let activeDeckId = deckId;
       if (!activeDeckId) {
@@ -259,18 +268,20 @@ export default function Scene({ allowRedraws = false, overlayHeight = 0 }) {
     } finally {
       prefetchingRef.current = false;
     }
-  }, [allowRedraws, deckId]);
+  }, [deckId]);
 
   const handlePrimaryAction = useCallback(() => {
+    if (isShuffling) return;
     if (mode === "presented") {
       setMode("idle");
       return;
     }
     void drawCard();
-  }, [drawCard, mode]);
+  }, [drawCard, isShuffling, mode]);
 
   useEffect(() => {
     const onKeyDown = (e) => {
+      if (isShuffling) return;
       if (e.repeat) return;
       if (e.code !== "Space") return;
       e.preventDefault();
@@ -279,7 +290,7 @@ export default function Scene({ allowRedraws = false, overlayHeight = 0 }) {
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [handlePrimaryAction]);
+  }, [handlePrimaryAction, isShuffling]);
 
   useEffect(() => {
     const media = window.matchMedia("(max-width: 720px)");
@@ -296,7 +307,18 @@ export default function Scene({ allowRedraws = false, overlayHeight = 0 }) {
   useEffect(() => {
     clearPrefetch();
     void prefetchNext();
-  }, [allowRedraws, clearPrefetch, prefetchNext]);
+  }, [clearPrefetch, prefetchNext]);
+
+  useEffect(() => {
+    if (!shuffleSignal || shuffleSignal === lastShuffleRef.current) return;
+    lastShuffleRef.current = shuffleSignal;
+    drawingRef.current = false;
+    clearPrefetch();
+    setDeckId(null);
+    setCurrentCard(null);
+    setMode("idle");
+    void prefetchNext();
+  }, [shuffleSignal, clearPrefetch, prefetchNext]);
 
   useEffect(() => {
     if (mode === "presented") {
