@@ -293,7 +293,7 @@ export default function Scene({ allowRedraws = false }) {
   return (
     <Canvas
       camera={{ position: [0, 6.0, 11.0], fov: 35 }}
-      style={{ width: "100vw", height: "100vh" }}
+      style={{ width: "100%", height: "100%" }}
       onCreated={({ gl, scene }) => {
         gl.outputColorSpace = THREE.SRGBColorSpace;
         gl.toneMapping = THREE.NoToneMapping;
