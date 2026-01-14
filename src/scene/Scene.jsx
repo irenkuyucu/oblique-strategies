@@ -310,7 +310,7 @@ export default function Scene({ allowRedraws = false, overlayHeight = 0 }) {
     }
   }, [currentCard, mode, prefetchNext]);
 
-  const trayScale = isMobile ? 0.88 : 1;
+  const trayScale = isMobile ? 0.8 : 1;
 
   return (
     <Canvas
