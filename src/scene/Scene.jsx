@@ -271,10 +271,6 @@ export default function Scene({ allowRedraws = false }) {
     return () => media.removeListener(handleChange);
   }, []);
 
-  const cameraProps = isMobile
-    ? { position: [0, 6.6, 13.2], fov: 32 }
-    : { position: [0, 6.0, 11.0], fov: 35 };
-
   useEffect(() => {
     clearPrefetch();
     void prefetchNext();
@@ -296,7 +292,7 @@ export default function Scene({ allowRedraws = false }) {
 
   return (
     <Canvas
-      camera={cameraProps}
+      camera={{ position: [0, 6.0, 11.0], fov: 35 }}
       style={{ width: "100vw", height: "100vh" }}
       onCreated={({ gl, scene }) => {
         gl.outputColorSpace = THREE.SRGBColorSpace;
