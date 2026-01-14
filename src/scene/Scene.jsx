@@ -261,7 +261,8 @@ export default function Scene() {
 
   useEffect(() => {
     clearPrefetch();
-  }, [allowRedraws, clearPrefetch]);
+    void prefetchNext();
+  }, [allowRedraws, clearPrefetch, prefetchNext]);
 
   useEffect(() => {
     if (mode === "presented") {
