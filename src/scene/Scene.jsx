@@ -187,6 +187,7 @@ export default function Scene() {
 
   const prefetchNext = useCallback(async () => {
     if (prefetchingRef.current) return;
+    if (prefetchedRef.current) return;
     prefetchingRef.current = true;
 
     try {
@@ -267,6 +268,12 @@ export default function Scene() {
       void prefetchNext();
     }
   }, [mode, prefetchNext]);
+
+  useEffect(() => {
+    if (mode === "idle" && !currentCard) {
+      void prefetchNext();
+    }
+  }, [currentCard, mode, prefetchNext]);
 
   return (
     <Canvas
