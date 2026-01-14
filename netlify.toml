@@ -2,3 +2,13 @@
   command = "npm run build"
   publish = "dist"
   functions = "netlify/functions"
+
+[[redirects]]
+  from = "/api/deck"
+  to = "/.netlify/functions/deck"
+  status = 200
+
+[[redirects]]
+  from = "/api/deck/draw"
+  to = "/.netlify/functions/deck-draw"
+  status = 200

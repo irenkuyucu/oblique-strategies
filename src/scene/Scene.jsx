@@ -1,7 +1,6 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Canvas } from "@react-three/fiber";
 import Card from "./Card";
-import { CARDS } from "../data/cards";
 import * as THREE from "three";
 import { RoundedBox, useTexture } from "@react-three/drei";
 
@@ -14,6 +13,31 @@ const DECK_Y = TRAY_T + 0.18;
 const DECK_TOP_Y = DECK_Y + DECK_THICKNESS / 2;
 const CARD_W = 3.0;
 const CARD_D = 1.85;
+
+const createDeck = async () => {
+  const response = await fetch("/api/deck", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    cache: "no-store",
+  });
+  if (!response.ok) {
+    throw new Error(`Failed to create deck (${response.status})`);
+  }
+  return response.json();
+};
+
+const drawDeckCard = async ({ deckId, allowRedraws }) => {
+  const response = await fetch("/api/deck/draw", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    cache: "no-store",
+    body: JSON.stringify({ deckId, allowRedraws }),
+  });
+  if (!response.ok) {
+    throw new Error(`Failed to draw card (${response.status})`);
+  }
+  return response.json();
+};
 
 function TrayBox({ children }) {
   // Floor sits on y=0; walls rise up.
@@ -103,61 +127,86 @@ export default function Scene() {
   const [mode, setMode] = useState("idle"); // "idle" | "presented"
   const [currentCard, setCurrentCard] = useState(null);
   const [allowRedraws, setAllowRedraws] = useState(false);
-  const [remainingCards, setRemainingCards] = useState(() => [...CARDS]);
+  const [deckId, setDeckId] = useState(null);
+  const drawingRef = useRef(false);
+
+  const drawCard = useCallback(async () => {
+    if (drawingRef.current) return;
+    drawingRef.current = true;
+
+    try {
+      if (allowRedraws) {
+        const payload = await drawDeckCard({ allowRedraws: true });
+        if (!payload.card) return;
+        setCurrentCard(payload.card);
+        setMode("presented");
+        return;
+      }
+
+      if (!deckId) {
+        const payload = await createDeck();
+        if (!payload.card) return;
+        setDeckId(payload.deckId);
+        setCurrentCard(payload.card);
+        setMode("presented");
+        return;
+      }
+
+      let payload = await drawDeckCard({ deckId, allowRedraws: false });
+      if (payload.exhausted) {
+        payload = await createDeck();
+        setDeckId(payload.deckId);
+      }
+      if (!payload.card) return;
+      setCurrentCard(payload.card);
+      setMode("presented");
+    } catch (error) {
+      console.error("Failed to draw card", error);
+    } finally {
+      drawingRef.current = false;
+    }
+  }, [allowRedraws, deckId]);
 
   useEffect(() => {
-  const onKeyDown = (e) => {
-    if (e.repeat) return;
-    if (e.code === "KeyR") {
-    e.preventDefault();
-    setAllowRedraws((v) => !v);
-    return;
-    }
-    if (e.code !== "Space") return;
-    e.preventDefault();
-    if (mode === "presented") {
-    setMode("idle");
-    return;
-    }
-    if (allowRedraws) {
-    const i = Math.floor(Math.random() * CARDS.length);
-    setCurrentCard(CARDS[i]);
-    setMode("presented");
-    return;
-    }
-    setRemainingCards((prev) => {
-    const deck = prev.length ? prev : [...CARDS];
-    const i = Math.floor(Math.random() * deck.length);
-    const picked = deck[i];
-    setCurrentCard(picked);
-    setMode("presented");
-    return deck.filter((_, idx) => idx !== i);
-  });
-};
+    const onKeyDown = (e) => {
+      if (e.repeat) return;
+      if (e.code === "KeyR") {
+        e.preventDefault();
+        setAllowRedraws((v) => !v);
+        return;
+      }
+      if (e.code !== "Space") return;
+      e.preventDefault();
+      if (mode === "presented") {
+        setMode("idle");
+        return;
+      }
+      void drawCard();
+    };
 
-  window.addEventListener("keydown", onKeyDown);
-  return () => window.removeEventListener("keydown", onKeyDown);
-}, [mode, allowRedraws]);
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [drawCard, mode]);
 
   return (
-  <Canvas
-    camera={{ position: [0, 6.0, 11.0], fov: 35 }}
-    style={{ width: "100vw", height: "100vh" }}
-    onCreated={({ gl, scene }) => {
-      gl.outputColorSpace = THREE.SRGBColorSpace;
-      gl.toneMapping = THREE.NoToneMapping;
-      scene.background = new THREE.Color("#d8d2c7");
-    }}
-  >
-    {/* Soft global lighting */}
-    <ambientLight intensity={1.2} />
-    <directionalLight position={[5, 6, 4]} intensity={1.0} />
-    <directionalLight position={[-4, 3, 6]} intensity={0.5} />
+    <Canvas
+      camera={{ position: [0, 6.0, 11.0], fov: 35 }}
+      style={{ width: "100vw", height: "100vh" }}
+      onCreated={({ gl, scene }) => {
+        gl.outputColorSpace = THREE.SRGBColorSpace;
+        gl.toneMapping = THREE.NoToneMapping;
+        scene.background = new THREE.Color("#d8d2c7");
+      }}
+    >
+      {/* Soft global lighting */}
+      <ambientLight intensity={1.2} />
+      <directionalLight position={[5, 6, 4]} intensity={1.0} />
+      <directionalLight position={[-4, 3, 6]} intensity={0.5} />
 
-    {/* Box */}
-    <TrayBox>
-      <Card mode={mode} card={currentCard} deckTopY={DECK_TOP_Y} />
-    </TrayBox>
-  </Canvas>
-);
+      {/* Box */}
+      <TrayBox>
+        <Card mode={mode} card={currentCard} deckTopY={DECK_TOP_Y} />
+      </TrayBox>
+    </Canvas>
+  );
 }
