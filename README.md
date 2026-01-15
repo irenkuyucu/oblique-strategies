@@ -1,16 +1,58 @@
-# React + Vite
+# Oblique Strategies: Over One Hundred Worthwhile Dilemmas
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A web-based Oblique Strategies deck with a tactile, 3D experience.
 
-Currently, two official plugins are available:
+## What this is
+Oblique Strategies is a set of creative prompts conceived by Brian Eno and Peter Schmidt, first published in 1975. Each card offers a brief, often cryptic instruction meant to jolt you out of habitual thinking. The deck has been a quiet companion to musicians, writers, designers, and others for decades, helping them find unexpected paths forward in creative pursuits.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+This app is an unofficial, non-commercial digital adaptation of the First Edition and is not affiliated with or endorsed by the original creators or rights holders.
 
-## React Compiler
+Read more about Oblique Strategies: https://en.wikipedia.org/wiki/Oblique_Strategies
+Buy the official deck: https://enoshop.co.uk/products/oblique-strategies
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## How to use
+- Tap or click the deck (or press Space) to draw a prompt.
+- Drag the revealed card to play with it.
+- Use Shuffle to reset the deck.
+- Open History to revisit cards you have drawn (stored locally in your browser).
 
-## Expanding the ESLint configuration
+## Tech stack
+- React + Vite
+- @react-three/fiber + three + @react-three/drei for the 3D scene
+- Netlify Functions for the deck API
+- Upstash Redis for persistent deck state in production
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+## Local development
+```bash
+npm install
+npm run dev
+```
+
+The Vite dev server includes a local in-memory `/api/deck` and `/api/deck/draw` implementation (see `vite.config.js`), so you can run the app without Redis locally.
+
+## Deployment
+Netlify is configured via `netlify.toml` and exposes:
+- `/api/deck` -> `netlify/functions/deck.js`
+- `/api/deck/draw` -> `netlify/functions/deck-draw.js`
+
+Environment variables required for production:
+- `UPSTASH_REDIS_REST_URL`
+- `UPSTASH_REDIS_REST_TOKEN`
+
+## Project structure
+- `src/App.jsx` - overlays, history, about modal, and localStorage persistence
+- `src/scene/Scene.jsx` - 3D scene and deck API calls
+- `src/scene/Card.jsx` - 3D card mesh, texture, and interaction
+- `src/utils/cardCanvas.js` - canvas renderer for card text
+- `netlify/cards-data.js` - card list and metadata
+- `netlify/cards-logic.js` - shuffle and card lookup utilities
+- `netlify/functions/` - serverless deck endpoints backed by Upstash Redis for deck state
+
+## Credits and copyright
+All credit for the original Oblique Strategies goes to Brian Eno and Peter Schmidt.
+
+This app was built by Iren Can Kuyucu as a small passion project. I came across the strategies a while back, and wanted a simple, beautiful way to carry them with me.
+
+Questions, thoughts, or just want to say hi? You can reach me at icankuyucu@gmail.com.
+
+Made with love in Istanbul, January 2026.
