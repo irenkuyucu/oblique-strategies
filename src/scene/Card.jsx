@@ -3,7 +3,12 @@ import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { buildCardCanvas } from "../utils/cardCanvas";
 
-export default function Card({ mode = "idle", card = null, deckTopY = 0.5 }) {
+export default function Card({
+  mode = "idle",
+  card = null,
+  deckTopY = 0.5,
+  isMobile = false,
+}) {
   const groupRef = useRef(null);
   const tiltRef = useRef(null);
   
@@ -24,7 +29,7 @@ export default function Card({ mode = "idle", card = null, deckTopY = 0.5 }) {
   const H = 1.85; // height (y)
   const TH = 0.008; // thickness (z)
   const EDGE_RADIUS = Math.min(0.08, W * 0.04, H * 0.06);
-  const PRESENT_Y = 4.25;
+  const PRESENT_Y = isMobile ? 4.15 : 4.25;
   const IDLE_LIFT = 0.002;
   const TEXT_INSET = 0;
 

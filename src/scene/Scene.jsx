@@ -139,7 +139,12 @@ function SceneContent({
   return (
     <group position={[0, yOffset, 0]} scale={trayScale}>
       <TrayBox onDeckPointerDown={onDeckPointerDown}>
-        <Card mode={mode} card={currentCard} deckTopY={deckTopY} />
+        <Card
+          mode={mode}
+          card={currentCard}
+          deckTopY={deckTopY}
+          isMobile={isMobile}
+        />
       </TrayBox>
     </group>
   );
