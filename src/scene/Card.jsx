@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
+import { buildCardCanvas } from "../utils/cardCanvas";
 
 export default function Card({ mode = "idle", card = null, deckTopY = 0.5 }) {
   const groupRef = useRef(null);
@@ -23,7 +24,7 @@ export default function Card({ mode = "idle", card = null, deckTopY = 0.5 }) {
   const H = 1.85; // height (y)
   const TH = 0.008; // thickness (z)  <-- IMPORTANT: thickness is Z
   const EDGE_RADIUS = Math.min(0.08, W * 0.04, H * 0.06);
-  const PRESENT_Y = 4.35;
+  const PRESENT_Y = 4.25;
   const IDLE_LIFT = 0.002;
   const TEXT_INSET = 0;
 
@@ -49,147 +50,14 @@ export default function Card({ mode = "idle", card = null, deckTopY = 0.5 }) {
 
   // Canvas texture for the front
   const textTex = useMemo(() => {
-    const canvas = document.createElement("canvas");
-    canvas.width = 1024;
-    canvas.height = 640;
-
-    const ctx = canvas.getContext("2d");
-    if (!ctx) {
-      const fallback = new THREE.Texture();
-      fallback.needsUpdate = true;
-      return fallback;
-    }
-
-    const radiusPx = Math.min(
-      (EDGE_RADIUS / W) * canvas.width,
-      (EDGE_RADIUS / H) * canvas.height
-    );
-    const basePadding = radiusPx * 4;
-    const padding = bulletItems.length ? basePadding * 1.2 : basePadding;
-
-    const roundedRectPath = (context, x, y, width, height, radius) => {
-      const r = Math.max(0, Math.min(radius, width / 2, height / 2));
-      context.beginPath();
-      context.moveTo(x + r, y);
-      context.lineTo(x + width - r, y);
-      context.arcTo(x + width, y, x + width, y + r, r);
-      context.lineTo(x + width, y + height - r);
-      context.arcTo(x + width, y + height, x + width - r, y + height, r);
-      context.lineTo(x + r, y + height);
-      context.arcTo(x, y + height, x, y + height - r, r);
-      context.lineTo(x, y + r);
-      context.arcTo(x, y, x + r, y, r);
-      context.closePath();
-    };
-
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.save();
-    roundedRectPath(ctx, 0, 0, canvas.width, canvas.height, radiusPx);
-    ctx.clip();
-
-    ctx.fillStyle = "#f9f9f4";
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-    // Text
-    ctx.fillStyle = "#262626";
-    ctx.textBaseline = "middle";
-    ctx.font = "48px system-ui, -apple-system, Segoe UI, Roboto, Arial";
-
-    const maxWidth = Math.max(0, canvas.width - padding * 2);
-    const wrapText = (value, width) => {
-      if (!value) return [""];
-      const words = value.trim().length ? value.split(/\s+/) : [""];
-      const lines = [];
-      let line = "";
-      for (let i = 0; i < words.length; i++) {
-        const test = line ? `${line} ${words[i]}` : words[i];
-        if (ctx.measureText(test).width <= width) {
-          line = test;
-        } else {
-          if (line) lines.push(line);
-          line = words[i];
-        }
-      }
-      if (line) lines.push(line);
-      return lines;
-    };
-
-    const bodySegments = bodyText.split("\n");
-    const bodyLines = [];
-    for (const segment of bodySegments) {
-      if (segment === "") {
-        bodyLines.push("");
-        continue;
-      }
-      bodyLines.push(...wrapText(segment, maxWidth));
-    }
-
-    const bulletPrefix = "• ";
-    const bulletIndent = ctx.measureText(bulletPrefix).width;
-    const bulletLines = [];
-    for (const item of bulletItems) {
-      const wrapped = wrapText(
-        item,
-        Math.max(0, maxWidth - bulletIndent)
-      );
-      wrapped.forEach((lineText, index) => {
-        bulletLines.push({
-          text: lineText,
-          hasBullet: index === 0,
-        });
-      });
-    }
-
-    const bodyMaxWidth = bodyLines.length
-      ? Math.max(...bodyLines.map((l) => ctx.measureText(l).width))
-      : 0;
-    const bulletBlockWidth = bulletLines.length
-      ? Math.max(
-          ...bulletLines.map(
-            (line) => bulletIndent + ctx.measureText(line.text).width
-          )
-        )
-      : 0;
-
-    const hasBullets = bulletLines.length > 0;
-
-    const lineHeight = 72;
-    const totalLines = bodyLines.length + bulletLines.length;
-    const totalHeight = totalLines * lineHeight;
-    let y = canvas.height / 2 - totalHeight / 2 + lineHeight / 2;
-
-    if (!hasBullets) {
-      const isSingleLine = bodyLines.length <= 1;
-      ctx.textAlign = isSingleLine ? "center" : "left";
-      const bodyTextX = isSingleLine
-        ? canvas.width / 2
-        : Math.max(padding, (canvas.width - bodyMaxWidth) / 2);
-      for (const l of bodyLines) {
-        ctx.fillText(l, bodyTextX, y);
-        y += lineHeight;
-      }
-    } else {
-      ctx.textAlign = "left";
-      const bodyTextX = padding;
-      for (const l of bodyLines) {
-        ctx.fillText(l, bodyTextX, y);
-        y += lineHeight;
-      }
-
-      const bulletX = Math.max(
-        padding,
-        canvas.width - padding - bulletBlockWidth
-      );
-      for (const line of bulletLines) {
-        if (line.hasBullet) {
-          ctx.fillText("•", bulletX, y);
-        }
-        ctx.fillText(line.text, bulletX + bulletIndent, y);
-        y += lineHeight;
-      }
-    }
-    ctx.restore();
-
+    const canvas = buildCardCanvas({
+      bodyText,
+      bulletItems,
+      edgeRadius: EDGE_RADIUS,
+      cardWidth: W,
+      cardHeight: H,
+      backgroundColor: "#f9f9f4",
+    });
     const tex = new THREE.CanvasTexture(canvas);
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = 8;
@@ -252,7 +120,7 @@ export default function Card({ mode = "idle", card = null, deckTopY = 0.5 }) {
     };
 
     const presented = {
-      position: new THREE.Vector3(0, PRESENT_Y, 0.35),
+      position: new THREE.Vector3(0, PRESENT_Y, 0.6),
       rotation: new THREE.Euler(0, 0, 0), // unused in presented (camera-facing)
       scale: new THREE.Vector3(1.05, 1.05, 1.05),
     };
@@ -321,7 +189,6 @@ export default function Card({ mode = "idle", card = null, deckTopY = 0.5 }) {
         geometry={bodyGeometry}
         material={matBack}
         onPointerDown={(e) => {
-          console.log("pointer down on card");
           if (mode !== "presented") return;
           e.stopPropagation();
 

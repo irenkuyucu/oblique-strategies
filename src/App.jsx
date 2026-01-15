@@ -1,14 +1,42 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Scene from "./scene/Scene";
+import { buildCardCanvas } from "./utils/cardCanvas";
 import "./App.css";
+
+const HISTORY_KEY = "oblique-history";
+
+function HistoryCard({ card }) {
+  const imageSrc = useMemo(() => {
+    const canvas = buildCardCanvas({
+      bodyText: typeof card?.body === "string" ? card.body : "",
+      bulletItems: Array.isArray(card?.bullets) ? card.bullets : [],
+      backgroundColor: "#ece9e3",
+    });
+    return canvas.toDataURL("image/png");
+  }, [card?.body, card?.bullets]);
+
+  return (
+    <div className="history-card">
+      <img
+        className="history-card-image"
+        src={imageSrc}
+        alt={card?.body || "Drawn card"}
+      />
+    </div>
+  );
+}
 
 export default function App() {
   // const [allowRedraws, setAllowRedraws] = useState(false);
   const overlayHeight = 80;
   const [isAboutOpen, setIsAboutOpen] = useState(false);
+  const [isHistoryOpen, setIsHistoryOpen] = useState(false);
+  const [history, setHistory] = useState([]);
   const [shuffleSignal, setShuffleSignal] = useState(0);
   const [isShuffling, setIsShuffling] = useState(false);
   const shuffleTimeoutRef = useRef(null);
+  const aboutModalRef = useRef(null);
+  const historyModalRef = useRef(null);
 
   useEffect(() => {
     return () => {
@@ -17,6 +45,27 @@ export default function App() {
       }
     };
   }, []);
+
+  useEffect(() => {
+    try {
+      const stored = localStorage.getItem(HISTORY_KEY);
+      if (!stored) return;
+      const parsed = JSON.parse(stored);
+      if (Array.isArray(parsed)) {
+        setHistory(parsed);
+      }
+    } catch (error) {
+      console.warn("Failed to load history", error);
+    }
+  }, []);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
+    } catch (error) {
+      console.warn("Failed to persist history", error);
+    }
+  }, [history]);
 
   const handleShuffle = () => {
     setShuffleSignal((value) => value + 1);
@@ -28,12 +77,26 @@ export default function App() {
       setIsShuffling(false);
     }, 800);
   };
-  const aboutModalRef = useRef(null);
+
+  const handleOpenAbout = () => {
+    setIsHistoryOpen(false);
+    setIsAboutOpen(true);
+  };
+
+  const handleOpenHistory = () => {
+    setIsAboutOpen(false);
+    setIsHistoryOpen(true);
+  };
+
+  const handleCloseModals = () => {
+    setIsAboutOpen(false);
+    setIsHistoryOpen(false);
+  };
 
   useEffect(() => {
-    if (!isAboutOpen) return undefined;
+    if (!isAboutOpen && !isHistoryOpen) return undefined;
 
-    const modal = aboutModalRef.current;
+    const modal = isAboutOpen ? aboutModalRef.current : historyModalRef.current;
     if (!modal) return undefined;
 
     const focusableSelector =
@@ -51,9 +114,15 @@ export default function App() {
     }
 
     const handleKeyDown = (event) => {
+      if (event.code === "Space" || event.key === " ") {
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+      }
+
       if (event.key === "Escape") {
         event.preventDefault();
-        setIsAboutOpen(false);
+        handleCloseModals();
         return;
       }
 
@@ -77,7 +146,16 @@ export default function App() {
     return () => {
       modal.removeEventListener("keydown", handleKeyDown);
     };
-  }, [isAboutOpen]);
+  }, [isAboutOpen, isHistoryOpen]);
+
+  const handleCardDrawn = (card) => {
+    if (!card) return;
+    setHistory((prev) => [card, ...prev]);
+  };
+
+  const handleClearHistory = () => {
+    setHistory([]);
+  };
 
   return (
     <div className={`app${isShuffling ? " is-shuffling" : ""}`}>
@@ -85,6 +163,8 @@ export default function App() {
         overlayHeight={overlayHeight}
         shuffleSignal={shuffleSignal}
         isShuffling={isShuffling}
+        isModalOpen={isAboutOpen || isHistoryOpen}
+        onCardDrawn={handleCardDrawn}
       />
 
       <div className="ui">
@@ -98,7 +178,7 @@ export default function App() {
             <button
               type="button"
               className="footer-link"
-              onClick={() => setIsAboutOpen(true)}
+              onClick={handleOpenAbout}
               disabled={isShuffling}
             >
               <span className="footer-link-label">About</span>
@@ -119,6 +199,7 @@ export default function App() {
               type="button"
               className="footer-link"
               disabled={isShuffling}
+              onClick={handleOpenHistory}
             >
               <span className="footer-link-label">History</span>
             </button>
@@ -130,7 +211,7 @@ export default function App() {
             className="about-backdrop"
             role="dialog"
             aria-modal="true"
-            onClick={() => setIsAboutOpen(false)}
+            onClick={handleCloseModals}
           >
             <div
               className="about-modal"
@@ -142,7 +223,7 @@ export default function App() {
                 type="button"
                 className="about-close"
                 aria-label="Close About popup"
-                onClick={() => setIsAboutOpen(false)}
+                onClick={handleCloseModals}
               >
                 <img src="/icons/close.svg" alt="" aria-hidden="true" />
               </button>
@@ -239,6 +320,48 @@ export default function App() {
                   <div className="about-body">
                     Made with love in Istanbul, January 2026.
                   </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        ) : null}
+
+        {isHistoryOpen ? (
+          <div
+            className="about-backdrop"
+            role="dialog"
+            aria-modal="true"
+            onClick={handleCloseModals}
+          >
+            <div
+              className="history-modal"
+              onClick={(event) => event.stopPropagation()}
+              ref={historyModalRef}
+              tabIndex={-1}
+            >
+              <button
+                type="button"
+                className="about-close"
+                aria-label="Close Draw History popup"
+                onClick={handleCloseModals}
+              >
+                <img src="/icons/close.svg" alt="" aria-hidden="true" />
+              </button>
+              <div className="history-content">
+                <div className="history-header">
+                  <div className="history-title">Draw History</div>
+                  <button
+                    type="button"
+                    className="history-clear"
+                    onClick={handleClearHistory}
+                  >
+                    (<span className="history-clear-label">Clear</span>)
+                  </button>
+                </div>
+                <div className="history-grid">
+                  {history.map((card, index) => (
+                    <HistoryCard card={card} key={`${card.id}-${index}`} />
+                  ))}
                 </div>
               </div>
             </div>

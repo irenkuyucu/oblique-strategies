@@ -149,6 +149,8 @@ export default function Scene({
   overlayHeight = 0,
   shuffleSignal = 0,
   isShuffling = false,
+  isModalOpen = false,
+  onCardDrawn,
 }) {
   // Minimal state to drive Card pose
   const [mode, setMode] = useState("idle"); // "idle" | "presented"
@@ -197,6 +199,7 @@ export default function Scene({
         setDeckId(payload.deckId);
         setCurrentCard(payload.card);
         setMode("presented");
+        onCardDrawn?.(payload.card);
         return;
       }
 
@@ -208,6 +211,7 @@ export default function Scene({
       if (!payload.card) return;
       setCurrentCard(payload.card);
       setMode("presented");
+      onCardDrawn?.(payload.card);
     } catch (error) {
       console.error("Failed to draw card", error);
     } finally {
@@ -271,17 +275,17 @@ export default function Scene({
   }, [deckId]);
 
   const handlePrimaryAction = useCallback(() => {
-    if (isShuffling) return;
+    if (isShuffling || isModalOpen) return;
     if (mode === "presented") {
       setMode("idle");
       return;
     }
     void drawCard();
-  }, [drawCard, isShuffling, mode]);
+  }, [drawCard, isModalOpen, isShuffling, mode]);
 
   useEffect(() => {
     const onKeyDown = (e) => {
-      if (isShuffling) return;
+      if (isShuffling || isModalOpen) return;
       if (e.repeat) return;
       if (e.code !== "Space") return;
       e.preventDefault();
@@ -290,7 +294,7 @@ export default function Scene({
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [handlePrimaryAction, isShuffling]);
+  }, [handlePrimaryAction, isModalOpen, isShuffling]);
 
   useEffect(() => {
     const media = window.matchMedia("(max-width: 720px)");
