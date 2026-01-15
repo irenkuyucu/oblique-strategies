@@ -4,16 +4,10 @@ import { buildCardCanvas } from "./utils/cardCanvas";
 import "./App.css";
 
 const HISTORY_KEY = "oblique-history";
+const HISTORY_IMAGE_KEY = "oblique-history-images";
 
 function HistoryCard({ card }) {
-  const imageSrc = useMemo(() => {
-    const canvas = buildCardCanvas({
-      bodyText: typeof card?.body === "string" ? card.body : "",
-      bulletItems: Array.isArray(card?.bullets) ? card.bullets : [],
-      backgroundColor: "#ece9e3",
-    });
-    return canvas.toDataURL("image/png");
-  }, [card?.body, card?.bullets]);
+  const imageSrc = useMemo(() => card?.imageSrc || "", [card?.imageSrc]);
 
   return (
     <div className="history-card">
@@ -32,6 +26,7 @@ export default function App() {
   const [isAboutOpen, setIsAboutOpen] = useState(false);
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
   const [history, setHistory] = useState([]);
+  const [historyImages, setHistoryImages] = useState({});
   const [shuffleSignal, setShuffleSignal] = useState(0);
   const [isShuffling, setIsShuffling] = useState(false);
   const shuffleTimeoutRef = useRef(null);
@@ -61,11 +56,32 @@ export default function App() {
 
   useEffect(() => {
     try {
+      const stored = localStorage.getItem(HISTORY_IMAGE_KEY);
+      if (!stored) return;
+      const parsed = JSON.parse(stored);
+      if (parsed && typeof parsed === "object") {
+        setHistoryImages(parsed);
+      }
+    } catch (error) {
+      console.warn("Failed to load history images", error);
+    }
+  }, []);
+
+  useEffect(() => {
+    try {
       localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
     } catch (error) {
       console.warn("Failed to persist history", error);
     }
   }, [history]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(HISTORY_IMAGE_KEY, JSON.stringify(historyImages));
+    } catch (error) {
+      console.warn("Failed to persist history images", error);
+    }
+  }, [historyImages]);
 
   const handleShuffle = () => {
     setShuffleSignal((value) => value + 1);
@@ -150,11 +166,35 @@ export default function App() {
 
   const handleCardDrawn = (card) => {
     if (!card) return;
-    setHistory((prev) => [card, ...prev]);
+    const bodyText = typeof card?.body === "string" ? card.body : "";
+    const bulletItems = Array.isArray(card?.bullets) ? card.bullets : [];
+    const cardKey = card?.id
+      ? String(card.id)
+      : `${bodyText}-${bulletItems.join("|")}`;
+    setHistory((prev) => [
+      { ...card, historyKey: cardKey },
+      ...prev,
+    ]);
+
+    setHistoryImages((prev) => {
+      if (prev[cardKey]) return prev;
+      const canvas = buildCardCanvas({
+        bodyText,
+        bulletItems,
+        backgroundColor: "#ece9e3",
+        width: 1024,
+        height: 640,
+      });
+      return {
+        ...prev,
+        [cardKey]: canvas.toDataURL("image/png"),
+      };
+    });
   };
 
   const handleClearHistory = () => {
     setHistory([]);
+    setHistoryImages({});
   };
 
   return (
@@ -360,7 +400,16 @@ export default function App() {
                 </div>
                 <div className="history-grid">
                   {history.map((card, index) => (
-                    <HistoryCard card={card} key={`${card.id}-${index}`} />
+                    <HistoryCard
+                      card={{
+                        ...card,
+                        imageSrc:
+                          historyImages[card.historyKey] ||
+                          historyImages[String(card.id)] ||
+                          "",
+                      }}
+                      key={`${card.historyKey || card.id}-${index}`}
+                    />
                   ))}
                 </div>
               </div>

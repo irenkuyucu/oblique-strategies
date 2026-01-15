@@ -22,7 +22,7 @@ export default function Card({ mode = "idle", card = null, deckTopY = 0.5 }) {
   // Geometry proportions
   const W = 3.0; // width (x)
   const H = 1.85; // height (y)
-  const TH = 0.008; // thickness (z)  <-- IMPORTANT: thickness is Z
+  const TH = 0.008; // thickness (z)
   const EDGE_RADIUS = Math.min(0.08, W * 0.04, H * 0.06);
   const PRESENT_Y = 4.25;
   const IDLE_LIFT = 0.002;
