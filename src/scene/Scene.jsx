@@ -3,6 +3,10 @@ import { Canvas, useThree } from "@react-three/fiber";
 import Card from "./Card";
 import * as THREE from "three";
 import { RoundedBox, useTexture } from "@react-three/drei";
+import {
+  CARD_TEXTURE_SETTINGS,
+  preloadCardTexture,
+} from "../utils/cardTextureCache";
 
 const TRAY_W = 3.6; // width (x)
 const TRAY_D = 2.4; // depth (z)
@@ -165,6 +169,7 @@ export default function Scene({
   const drawingRef = useRef(false);
   const prefetchedRef = useRef(null);
   const prefetchingRef = useRef(false);
+  const prefetchEpochRef = useRef(0);
   const lastShuffleRef = useRef(0);
 
   const clearPrefetch = useCallback(() => {
@@ -175,28 +180,20 @@ export default function Scene({
   const drawCard = useCallback(async () => {
     if (drawingRef.current) return;
     drawingRef.current = true;
+    prefetchEpochRef.current += 1;
 
     try {
       const prefetched = prefetchedRef.current;
-      /*
-      if (prefetched && prefetched.allowRedraws === allowRedraws) {
+      if (prefetched?.card) {
         prefetchedRef.current = null;
-        if (!allowRedraws && prefetched.deckId && prefetched.deckId !== deckId) {
+        if (prefetched.deckId && prefetched.deckId !== deckId) {
           setDeckId(prefetched.deckId);
         }
         setCurrentCard(prefetched.card);
         setMode("presented");
+        onCardDrawn?.(prefetched.card);
         return;
       }
-
-      if (allowRedraws) {
-        const payload = await drawDeckCard({ allowRedraws: true });
-        if (!payload.card) return;
-        setCurrentCard(payload.card);
-        setMode("presented");
-        return;
-      }
-      */
 
       if (!deckId) {
         const payload = await createDeck();
@@ -222,32 +219,32 @@ export default function Scene({
     } finally {
       drawingRef.current = false;
     }
-  }, [deckId]);
+  }, [deckId, onCardDrawn]);
 
   const prefetchNext = useCallback(async () => {
     if (prefetchingRef.current) return;
     if (prefetchedRef.current) return;
     prefetchingRef.current = true;
+    const requestEpoch = prefetchEpochRef.current;
+    const primeTexture = (card) => {
+      const bodyText = typeof card?.body === "string" ? card.body : "";
+      const bulletItems = Array.isArray(card?.bullets) ? card.bullets : [];
+      preloadCardTexture({
+        bodyText,
+        bulletItems,
+        ...CARD_TEXTURE_SETTINGS,
+      });
+    };
 
     try {
-      /*
-      if (allowRedraws) {
-        const payload = await drawDeckCard({ allowRedraws: true });
-        if (!payload.card) return;
-        prefetchedRef.current = {
-          card: payload.card,
-          allowRedraws: true,
-        };
-        return;
-      }
-      */
-
       let activeDeckId = deckId;
       if (!activeDeckId) {
         const payload = await createDeck();
         if (!payload.card) return;
+        if (prefetchEpochRef.current !== requestEpoch) return;
         activeDeckId = payload.deckId;
         setDeckId(activeDeckId);
+        primeTexture(payload.card);
         prefetchedRef.current = {
           card: payload.card,
           deckId: activeDeckId,
@@ -260,13 +257,16 @@ export default function Scene({
         deckId: activeDeckId,
         allowRedraws: false,
       });
+      if (prefetchEpochRef.current !== requestEpoch) return;
       if (payload.exhausted) {
         payload = await createDeck();
         if (!payload.card) return;
+        if (prefetchEpochRef.current !== requestEpoch) return;
         activeDeckId = payload.deckId;
         setDeckId(activeDeckId);
       }
       if (!payload.card) return;
+      primeTexture(payload.card);
       prefetchedRef.current = {
         card: payload.card,
         deckId: activeDeckId,
@@ -322,6 +322,7 @@ export default function Scene({
     if (!shuffleSignal || shuffleSignal === lastShuffleRef.current) return;
     lastShuffleRef.current = shuffleSignal;
     drawingRef.current = false;
+    prefetchEpochRef.current += 1;
     clearPrefetch();
     setDeckId(null);
     setCurrentCard(null);
