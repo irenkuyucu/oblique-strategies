@@ -7,8 +7,9 @@ Oblique Strategies is a set of creative prompts conceived by Brian Eno and Peter
 
 This app is an unofficial, non-commercial digital adaptation of the First Edition and is not affiliated with or endorsed by the original creators or rights holders.
 
-Read more about Oblique Strategies: https://en.wikipedia.org/wiki/Oblique_Strategies
-Buy the official deck: https://enoshop.co.uk/products/oblique-strategies
+- Read more about Oblique Strategies: https://en.wikipedia.org/wiki/Oblique_Strategies
+
+- Buy the official deck: https://enoshop.co.uk/products/oblique-strategies
 
 ## How to use
 - Tap or click the deck (or press Space) to draw a prompt.
