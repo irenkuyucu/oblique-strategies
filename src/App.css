@@ -193,6 +193,11 @@ body,
   row-gap: 32px;
 }
 
+.history-empty {
+  grid-column: 1 / -1;
+  max-width: 520px;
+}
+
 .history-card {
   background: #ece9e3;
   border-radius: 8px;

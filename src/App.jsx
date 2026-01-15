@@ -399,18 +399,25 @@ export default function App() {
                   </button>
                 </div>
                 <div className="history-grid">
-                  {history.map((card, index) => (
-                    <HistoryCard
-                      card={{
-                        ...card,
-                        imageSrc:
-                          historyImages[card.historyKey] ||
-                          historyImages[String(card.id)] ||
-                          "",
-                      }}
-                      key={`${card.historyKey || card.id}-${index}`}
-                    />
-                  ))}
+                  {history.length ? (
+                    history.map((card, index) => (
+                      <HistoryCard
+                        card={{
+                          ...card,
+                          imageSrc:
+                            historyImages[card.historyKey] ||
+                            historyImages[String(card.id)] ||
+                            "",
+                        }}
+                        key={`${card.historyKey || card.id}-${index}`}
+                      />
+                    ))
+                  ) : (
+                    <div className="history-empty about-body">
+                      No cards to show. Your history will appear here after you
+                      draw a card.
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
