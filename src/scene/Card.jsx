@@ -1,7 +1,10 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
-import { buildCardCanvas } from "../utils/cardCanvas";
+import {
+  CARD_TEXTURE_SETTINGS,
+  getCardTexture,
+} from "../utils/cardTextureCache";
 
 export default function Card({
   mode = "idle",
@@ -25,10 +28,11 @@ export default function Card({
   const { camera } = useThree();
 
   // Geometry proportions
-  const W = 3.0; // width (x)
-  const H = 1.85; // height (y)
+  const W = CARD_TEXTURE_SETTINGS.cardWidth; // width (x)
+  const H = CARD_TEXTURE_SETTINGS.cardHeight; // height (y)
   const TH = 0.008; // thickness (z)
-  const EDGE_RADIUS = Math.min(0.08, W * 0.04, H * 0.06);
+  const EDGE_RADIUS = CARD_TEXTURE_SETTINGS.edgeRadius;
+  const BACKGROUND_COLOR = CARD_TEXTURE_SETTINGS.backgroundColor;
   const PRESENT_Y = isMobile ? 4.15 : 4.25;
   const IDLE_LIFT = 0.002;
   const TEXT_INSET = 0;
@@ -55,23 +59,15 @@ export default function Card({
 
   // Canvas texture for the front
   const textTex = useMemo(() => {
-    const canvas = buildCardCanvas({
+    return getCardTexture({
       bodyText,
       bulletItems,
       edgeRadius: EDGE_RADIUS,
       cardWidth: W,
       cardHeight: H,
-      backgroundColor: "#f9f9f4",
+      backgroundColor: BACKGROUND_COLOR,
     });
-    const tex = new THREE.CanvasTexture(canvas);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    tex.anisotropy = 8;
-    tex.generateMipmaps = false;
-    tex.minFilter = THREE.LinearFilter;
-    tex.magFilter = THREE.LinearFilter;
-    tex.needsUpdate = true;
-    return tex;
-  }, [EDGE_RADIUS, H, W, bodyText, bulletItems]);
+  }, [BACKGROUND_COLOR, EDGE_RADIUS, H, W, bodyText, bulletItems]);
 
   const matFrontWithText = useMemo(() => {
     const m = matFront.clone();
@@ -108,7 +104,6 @@ export default function Card({
     return () => {
       matFront.dispose();
       matBack.dispose();
-      textTex.dispose();
       matFrontWithText.dispose?.();
       bodyGeometry.dispose();
     };
