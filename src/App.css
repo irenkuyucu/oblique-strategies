@@ -141,8 +141,8 @@ body,
 
 .about-close img {
   display: block;
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
 }
 
 .about-content {
@@ -218,7 +218,7 @@ body,
 .about-subheading {
   font-size: 18px;
   font-weight: 600;
-  margin-bottom: 8px;
+  margin-bottom: 16px;
 }
 
 .about-body {
@@ -255,7 +255,7 @@ body,
 
   .about-modal {
     width: 90vw;
-    height: 70vh;
+    height: 65vh;
     padding: 40px 20px;
   }
 
@@ -279,7 +279,7 @@ body,
 
   .history-modal {
     width: 90vw;
-    height: 70vh;
+    height: 65vh;
     padding: 40px 20px;
   }
 

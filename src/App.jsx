@@ -278,75 +278,72 @@ export default function App() {
                   <div className="about-body">
                     Oblique Strategies is a set of creative prompts conceived by
                     Brian Eno and Peter Schmidt, first published in 1975. Each
-                    card offers a short prompt designed to break creative
-                    blocks, disrupt habits, and encourage lateral thinking. Over
-                    time, the deck evolved across multiple editions and became a
-                    quiet influence in music, design, and other creative fields.
+                    card offers a brief, often cryptic instruction meant to jolt
+                    you out of habitual thinking. The deck has been a quiet
+                    companion to musicians, writers, designers, and others for
+                    decades, helping them find unexpected paths forward in
+                    creative pursuits.
+                    <br />
+                    <br />
+                    Curious? Read more about the history of Oblique Strategies
+                    on Wikipedia:
+                    <br />
+                    <a
+                      className="about-link"
+                      href="https://en.wikipedia.org/wiki/Oblique_Strategies"
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      https://en.wikipedia.org/wiki/Oblique_Strategies
+                    </a>
+                    <br />
+                    <br />
+                    Want the real thing? You can buy the official Fifth Edition
+                    here:
+                    <br />
+                    <a
+                      className="about-link"
+                      href="https://enoshop.co.uk/products/oblique-strategies"
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      https://enoshop.co.uk/products/oblique-strategies
+                    </a>
                   </div>
-                </div>
-                <div className="about-block">
-                  <div className="about-body">
-                    You can read more about the history of Oblique Strategies on
-                    Wikipedia:
-                  </div>
-                  <a
-                    className="about-link"
-                    href="https://en.wikipedia.org/wiki/Oblique_Strategies"
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    https://en.wikipedia.org/wiki/Oblique_Strategies
-                  </a>
-                </div>
-                <div className="about-block">
-                  <div className="about-body">
-                    You can buy the official deck (Fifth Ed., 2001) from Eno
-                    Shop:
-                  </div>
-                  <a
-                    className="about-link"
-                    href="https://enoshop.co.uk/products/oblique-strategies"
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    https://enoshop.co.uk/products/oblique-strategies
-                  </a>
                 </div>
                 <div className="about-block">
                   <div className="about-subheading">How to use this app?</div>
                   <div className="about-body">
-                    Tap or click the deck to draw a prompt. Read it, sit with
-                    it, and apply it to whatever you're working on. Use it as a
-                    nudge to change your perspective, make a decision, or
-                    unblock a stuck idea. The value comes from interpretation:
-                    There are no "correct" readings, only new directions and
-                    possibilities.
+                    Tap or click the deck to reveal a prompt. Sit with it for a
+                    moment, and see how it might apply to what you're working
+                    on. Use it as a nudge to shift your perspective, make a
+                    choice, or get unstuck. If it doesn't spark anything, draw
+                    again. There are no "correct" readings, only new directions
+                    and possibilities.
                   </div>
                 </div>
                 <div className="about-block">
                   <div className="about-subheading">
-                    Credits and copyright disclaimer
+                    Credits and copyright
                   </div>
                   <div className="about-body">
-                    The original Oblique Strategies and all subsequent editions
-                    were created by Brian Eno, Peter Schmidt, and their
-                    collaborators. All rights to the original work belong to
-                    the authors. This is an unofficial, non-commercial digital
-                    adaptation and is not affiliated with or endorsed by the
-                    original creators or rights holders.
+                    All credit for the original Oblique Strategies and
+                    subsequent editions goes to Brian Eno and Peter Schmidt.
+                    This is an unofficial, non-commercial digital adaptation of
+                    the First Edition and is not affiliated with or endorsed by
+                    the original creators or rights holders.
                   </div>
                 </div>
                 <div className="about-block">
                   <div className="about-subheading">Who built this app?</div>
                   <div className="about-body">
-                    This app is a digital reproduction built by Iren Can
-                    Kuyucu as a personal project to make Oblique Strategies more
-                    accessible on the web.
-                  </div>
-                </div>
-                <div className="about-block">
-                  <div className="about-body">
-                    You can reach out to me at{" "}
+                    This app was built by Iren Can Kuyucu as a small passion
+                    project. I came across the strategies a while back, and
+                    wanted a simple, beautiful way to carry them with me.
+                    <br />
+                    <br />
+                    Questions, thoughts, or just want to say hi? You can reach
+                    me at{" "}
                     <a
                       className="about-link"
                       href="mailto:icankuyucu@gmail.com"
@@ -354,10 +351,8 @@ export default function App() {
                       icankuyucu@gmail.com
                     </a>
                     .
-                  </div>
-                </div>
-                <div className="about-block">
-                  <div className="about-body">
+                    <br />
+                    <br />
                     Made with love in Istanbul, January 2026.
                   </div>
                 </div>
