@@ -298,7 +298,7 @@ export default function App() {
                     </a>
                     <br />
                     <br />
-                    Want the real thing? You can buy the official Fifth Edition
+                    Want the real deck? You can buy the official Fifth Edition
                     here:
                     <br />
                     <a
