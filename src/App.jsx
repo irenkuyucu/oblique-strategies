@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Scene from "./scene/Scene";
 import { buildCardCanvas } from "./utils/cardCanvas";
 import "./App.css";
 
 const HISTORY_KEY = "oblique-history";
 const HISTORY_IMAGE_KEY = "oblique-history-images";
+const INTRO_SEEN_KEY = "oblique-intro-seen";
 
 function HistoryCard({ card }) {
   const imageSrc = useMemo(() => card?.imageSrc || "", [card?.imageSrc]);
@@ -27,6 +28,10 @@ export default function App() {
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
   const [history, setHistory] = useState([]);
   const [historyImages, setHistoryImages] = useState({});
+  const [introState, setIntroState] = useState("intro");
+  const [introPhase, setIntroPhase] = useState("closed");
+  const [introCopyTop, setIntroCopyTop] = useState(null);
+  const introSeenRef = useRef(false);
   const [shuffleSignal, setShuffleSignal] = useState(0);
   const [isShuffling, setIsShuffling] = useState(false);
   const shuffleTimeoutRef = useRef(null);
@@ -51,6 +56,15 @@ export default function App() {
       }
     } catch (error) {
       console.warn("Failed to load history", error);
+    }
+  }, []);
+
+  useEffect(() => {
+    try {
+      const stored = localStorage.getItem(INTRO_SEEN_KEY);
+      introSeenRef.current = stored === "true";
+    } catch (error) {
+      console.warn("Failed to read intro flag", error);
     }
   }, []);
 
@@ -82,6 +96,16 @@ export default function App() {
       console.warn("Failed to persist history images", error);
     }
   }, [historyImages]);
+
+  useEffect(() => {
+    if (introState !== "main") return;
+    try {
+      localStorage.setItem(INTRO_SEEN_KEY, "true");
+      introSeenRef.current = true;
+    } catch (error) {
+      console.warn("Failed to persist intro flag", error);
+    }
+  }, [introState]);
 
   const handleShuffle = () => {
     setShuffleSignal((value) => value + 1);
@@ -197,6 +221,16 @@ export default function App() {
     setHistoryImages({});
   };
 
+  const handleBoxTopY = useCallback(
+    (boxTopY) => {
+      const headerBottom = overlayHeight;
+      if (typeof boxTopY !== "number") return;
+      const midPoint = headerBottom + (boxTopY - headerBottom) / 2;
+      setIntroCopyTop(midPoint);
+    },
+    [overlayHeight]
+  );
+
   return (
     <div className={`app${isShuffling ? " is-shuffling" : ""}`}>
       <Scene
@@ -205,9 +239,25 @@ export default function App() {
         isShuffling={isShuffling}
         isModalOpen={isAboutOpen || isHistoryOpen}
         onCardDrawn={handleCardDrawn}
+        introState={introState}
+        introPhase={introPhase}
+        setIntroState={setIntroState}
+        setIntroPhase={setIntroPhase}
+        onBoxTopY={handleBoxTopY}
       />
 
       <div className="ui">
+        {introState === "intro" && introPhase === "closed" ? (
+          <div
+            className="intro-copy"
+            style={{ top: introCopyTop ? `${introCopyTop}px` : "50%" }}
+          >
+            <div className="intro-copy-line intro-copy-line--strong">
+              IN CASE OF IDEATIONAL EMERGENCY
+            </div>
+            <div className="intro-copy-line">OPEN BOX</div>
+          </div>
+        ) : null}
         <header className="overlay header-overlay">
           <div className="header-title">Oblique Strategies</div>
         </header>
@@ -298,7 +348,7 @@ export default function App() {
                     </a>
                     <br />
                     <br />
-                    Want the real deck? You can buy the official Fifth Edition
+                    Want a real deck? You can buy the official Fifth Edition
                     here:
                     <br />
                     <a

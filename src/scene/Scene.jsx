@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { Canvas, useThree } from "@react-three/fiber";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import Card from "./Card";
 import * as THREE from "three";
 import { RoundedBox, useTexture } from "@react-three/drei";
@@ -17,6 +17,21 @@ const DECK_Y = TRAY_T + 0.18;
 const DECK_TOP_Y = DECK_Y + DECK_THICKNESS / 2;
 const CARD_W = 3.0;
 const CARD_D = 1.85;
+const LID_GAP = 0.04;
+const LID_LIFT = 0.4;
+const LID_OPEN_DURATION = 0.6;
+const LID_SLIDE_DURATION = 1.2;
+const LID_SLIDE_DISTANCE = 4.0;
+const TRAY_BASE_Y = -2.5;
+const LID_TOP_Y = TRAY_H + LID_GAP + TRAY_H + TRAY_T;
+
+const INTRO_CARD = {
+  id: "intro",
+  body: "Intro text goes here.",
+  bullets: [],
+};
+
+const easeOutSine = (t) => Math.sin((t * Math.PI) / 2);
 
 const createDeck = async () => {
   const response = await fetch("/api/deck", {
@@ -127,6 +142,219 @@ function TrayBox({ children, onDeckPointerDown }) {
   );
 }
 
+function TrayLid({
+  introPhase,
+  onLidPointerDown,
+  onLidOpened,
+  onLidSlid,
+}) {
+  const groupRef = useRef(null);
+  const baseY = TRAY_BASE_Y;
+  const openProgressRef = useRef(0);
+  const slideProgressRef = useRef(0);
+  const openedNotifiedRef = useRef(false);
+  const lidBottomY = TRAY_H + LID_GAP;
+  const lidWallY = lidBottomY + TRAY_H / 2;
+  const lidTotalH = TRAY_H + TRAY_T;
+  const lidCenterY = lidBottomY + lidTotalH / 2;
+  const leatherMap = useTexture("/textures/leather/Leather027_2K-JPG_Color.jpg");
+
+  const titleTexture = useMemo(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 1024;
+    canvas.height = 256;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return new THREE.CanvasTexture(canvas);
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    const gradient = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+    gradient.addColorStop(0, "#ead287");
+    gradient.addColorStop(0.35, "#d1a94c");
+    gradient.addColorStop(0.5, "#d9bf73");
+    gradient.addColorStop(0.65, "#c89a3b");
+    gradient.addColorStop(1, "#ead287");
+
+    const noiseCanvas = document.createElement("canvas");
+    noiseCanvas.width = 64;
+    noiseCanvas.height = 64;
+    const noiseCtx = noiseCanvas.getContext("2d");
+    if (noiseCtx) {
+      const imageData = noiseCtx.createImageData(64, 64);
+      for (let i = 0; i < imageData.data.length; i += 4) {
+        const v = Math.floor(Math.random() * 255);
+        imageData.data[i] = v;
+        imageData.data[i + 1] = v;
+        imageData.data[i + 2] = v;
+        imageData.data[i + 3] = 24;
+      }
+      noiseCtx.putImageData(imageData, 0, 0);
+    }
+
+    ctx.textBaseline = "middle";
+    ctx.textAlign = "center";
+
+    const text = "OBLIQUE STRATEGIES";
+    const spacing = 6;
+    const paddingPx = 36;
+    let fontSize = 88;
+    let totalWidth = Infinity;
+
+    while (fontSize >= 64) {
+      ctx.font = `${fontSize}px Times New Roman, serif`;
+      totalWidth = 0;
+      for (const char of text) {
+        totalWidth += ctx.measureText(char).width + spacing;
+      }
+      totalWidth -= spacing;
+      if (totalWidth <= canvas.width - paddingPx * 2) break;
+      fontSize -= 2;
+    }
+
+    let x = canvas.width / 2 - totalWidth / 2;
+    const y = canvas.height / 2;
+
+    ctx.fillStyle = "#ffffff";
+    for (const char of text) {
+      ctx.fillText(char, x + ctx.measureText(char).width / 2, y);
+      x += ctx.measureText(char).width + spacing;
+    }
+
+    ctx.globalCompositeOperation = "source-in";
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    if (noiseCtx) {
+      ctx.globalCompositeOperation = "source-atop";
+      ctx.globalAlpha = 0.35;
+      ctx.drawImage(noiseCanvas, 0, 0, canvas.width, canvas.height);
+      ctx.globalAlpha = 1;
+    }
+
+    ctx.globalCompositeOperation = "source-over";
+
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.needsUpdate = true;
+    return texture;
+  }, []);
+
+  const titleMaterial = useMemo(
+    () =>
+      new THREE.MeshBasicMaterial({
+        map: titleTexture,
+        transparent: true,
+        alphaTest: 0.01,
+        opacity: 1,
+      }),
+    [titleTexture]
+  );
+
+  const lidMaterial = useMemo(
+    () =>
+      new THREE.MeshBasicMaterial({
+        map: leatherMap,
+        color: "#ffffff",
+        side: THREE.FrontSide,
+        transparent: true,
+        opacity: 1,
+      }),
+    [leatherMap]
+  );
+
+  const setLidOpacity = useCallback(
+    (value) => {
+      lidMaterial.opacity = value;
+      titleMaterial.opacity = value;
+    },
+    [lidMaterial, titleMaterial]
+  );
+
+  useEffect(() => {
+    return () => {
+      titleTexture.dispose();
+      titleMaterial.dispose();
+      lidMaterial.dispose();
+    };
+  }, [lidMaterial, titleMaterial, titleTexture]);
+
+  useEffect(() => {
+    if (!leatherMap) return;
+    leatherMap.colorSpace = THREE.SRGBColorSpace;
+    leatherMap.wrapS = THREE.RepeatWrapping;
+    leatherMap.wrapT = THREE.RepeatWrapping;
+    leatherMap.repeat.set(0.7, 0.7);
+    leatherMap.anisotropy = 8;
+  }, [leatherMap]);
+
+  useEffect(() => {
+    if (introPhase !== "closed") return;
+    openProgressRef.current = 0;
+    openedNotifiedRef.current = false;
+    slideProgressRef.current = 0;
+    setLidOpacity(1);
+    if (groupRef.current) {
+      groupRef.current.position.y = baseY;
+      groupRef.current.position.x = 0;
+    }
+  }, [baseY, introPhase, setLidOpacity]);
+
+  useFrame((_, delta) => {
+    const group = groupRef.current;
+    if (!group) return;
+
+    if (introPhase === "opening") {
+      const next = Math.min(
+        1,
+        openProgressRef.current + delta / LID_OPEN_DURATION
+      );
+      openProgressRef.current = next;
+      group.position.y = baseY + LID_LIFT * next;
+      if (next >= 1 && !openedNotifiedRef.current) {
+        openedNotifiedRef.current = true;
+        onLidOpened?.();
+      }
+    }
+
+    if (introPhase === "sliding") {
+      const next = Math.min(
+        1,
+        slideProgressRef.current + delta / LID_SLIDE_DURATION
+      );
+      slideProgressRef.current = next;
+      group.position.y = baseY + LID_LIFT;
+      group.position.x = LID_SLIDE_DISTANCE * easeOutSine(next);
+      setLidOpacity(1 - next);
+      if (next >= 1) {
+        onLidSlid?.();
+      }
+    }
+  });
+
+  return (
+    <group
+      ref={groupRef}
+      position={[0, baseY, 0]}
+      onPointerDown={(event) => {
+        event.stopPropagation();
+        if (introPhase !== "closed") return;
+        onLidPointerDown?.();
+      }}
+    >
+      <mesh position={[0, lidCenterY, 0]} material={lidMaterial}>
+        <boxGeometry args={[TRAY_W, lidTotalH, TRAY_D]} />
+      </mesh>
+
+      <mesh
+        position={[0, lidWallY, TRAY_D / 2 + 0.001]}
+        material={titleMaterial}
+      >
+        <planeGeometry args={[TRAY_W * 0.92, (TRAY_W * 0.92) / 4]} />
+      </mesh>
+    </group>
+  );
+}
+
 function SceneContent({
   mode,
   currentCard,
@@ -135,10 +363,27 @@ function SceneContent({
   trayScale,
   overlayHeight,
   isMobile,
+  introState,
+  introPhase,
+  onLidPointerDown,
+  onLidOpened,
+  onLidSlid,
+  onBoxTopY,
 }) {
-  const { size, viewport } = useThree();
+  const { size, viewport, camera } = useThree();
   const worldPerPixel = viewport.height / size.height;
   const yOffset = isMobile ? overlayHeight * worldPerPixel : 0;
+
+  useEffect(() => {
+    if (!onBoxTopY) return;
+    const worldY = yOffset + trayScale * (TRAY_BASE_Y + LID_TOP_Y);
+    const projected = new THREE.Vector3(0, worldY, 0);
+    projected.project(camera);
+    const screenY = (1 - (projected.y + 1) / 2) * size.height;
+    if (!Number.isNaN(screenY)) {
+      onBoxTopY(screenY);
+    }
+  }, [camera, onBoxTopY, size.height, trayScale, yOffset]);
 
   return (
     <group position={[0, yOffset, 0]} scale={trayScale}>
@@ -150,6 +395,14 @@ function SceneContent({
           isMobile={isMobile}
         />
       </TrayBox>
+      {introState === "intro" && introPhase !== "card" ? (
+        <TrayLid
+          introPhase={introPhase}
+          onLidPointerDown={onLidPointerDown}
+          onLidOpened={onLidOpened}
+          onLidSlid={onLidSlid}
+        />
+      ) : null}
     </group>
   );
 }
@@ -160,6 +413,11 @@ export default function Scene({
   isShuffling = false,
   isModalOpen = false,
   onCardDrawn,
+  introState,
+  introPhase,
+  setIntroState,
+  setIntroPhase,
+  onBoxTopY,
 }) {
   // Minimal state to drive Card pose
   const [mode, setMode] = useState("idle"); // "idle" | "presented"
@@ -221,6 +479,24 @@ export default function Scene({
     }
   }, [deckId, onCardDrawn]);
 
+  const handleLidPointerDown = useCallback(() => {
+    if (introState !== "intro") return;
+    if (introPhase !== "closed") return;
+    setIntroPhase("opening");
+  }, [introPhase, introState]);
+
+  const handleLidOpened = useCallback(() => {
+    if (introPhase !== "opening") return;
+    setIntroPhase("sliding");
+  }, [introPhase]);
+
+  const handleLidSlid = useCallback(() => {
+    if (introPhase !== "sliding") return;
+    setIntroPhase("card");
+    setCurrentCard(INTRO_CARD);
+    setMode("presented");
+  }, [introPhase]);
+
   const prefetchNext = useCallback(async () => {
     if (prefetchingRef.current) return;
     if (prefetchedRef.current) return;
@@ -281,12 +557,22 @@ export default function Scene({
 
   const handlePrimaryAction = useCallback(() => {
     if (isShuffling || isModalOpen) return;
+    if (introState === "intro") {
+      if (introPhase !== "card") return;
+      if (mode === "presented") {
+        setMode("idle");
+        return;
+      }
+      setIntroState("main");
+      void drawCard();
+      return;
+    }
     if (mode === "presented") {
       setMode("idle");
       return;
     }
     void drawCard();
-  }, [drawCard, isModalOpen, isShuffling, mode]);
+  }, [drawCard, introPhase, introState, isModalOpen, isShuffling, mode]);
 
   useEffect(() => {
     const onKeyDown = (e) => {
@@ -368,6 +654,12 @@ export default function Scene({
         trayScale={trayScale}
         overlayHeight={overlayHeight}
         isMobile={isMobile}
+        introState={introState}
+        introPhase={introPhase}
+        onLidPointerDown={handleLidPointerDown}
+        onLidOpened={handleLidOpened}
+        onLidSlid={handleLidSlid}
+        onBoxTopY={onBoxTopY}
       />
     </Canvas>
   );
