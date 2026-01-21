@@ -378,6 +378,7 @@ function SceneContent({
   onLidOpened,
   onLidSlid,
   onBoxTopY,
+  editionNumber,
 }) {
   const { size, viewport, camera } = useThree();
   const worldPerPixel = viewport.height / size.height;
@@ -402,6 +403,7 @@ function SceneContent({
           card={currentCard}
           deckTopY={deckTopY}
           isMobile={isMobile}
+          introCount={editionNumber}
         />
       </TrayBox>
       {introState === "intro" && introPhase !== "card" ? (
@@ -427,6 +429,7 @@ export default function Scene({
   setIntroState,
   setIntroPhase,
   onBoxTopY,
+  editionNumber,
 }) {
   // Minimal state to drive Card pose
   const [mode, setMode] = useState("idle"); // "idle" | "presented"
@@ -669,6 +672,7 @@ export default function Scene({
         onLidOpened={handleLidOpened}
         onLidSlid={handleLidSlid}
         onBoxTopY={onBoxTopY}
+        editionNumber={editionNumber}
       />
     </Canvas>
   );

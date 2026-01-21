@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Scene from "./scene/Scene";
 import { buildCardCanvas } from "./utils/cardCanvas";
+import { useEditionNumber } from "./utils/useEditionNumber";
 import "./App.css";
 
 const HISTORY_KEY = "oblique-history";
@@ -32,6 +33,7 @@ export default function App() {
   const [introPhase, setIntroPhase] = useState("closed");
   const [introCopyTop, setIntroCopyTop] = useState(null);
   const introSeenRef = useRef(false);
+  const { editionNumber } = useEditionNumber();
   const [shuffleSignal, setShuffleSignal] = useState(0);
   const [isShuffling, setIsShuffling] = useState(false);
   const shuffleTimeoutRef = useRef(null);
@@ -244,6 +246,7 @@ export default function App() {
         setIntroState={setIntroState}
         setIntroPhase={setIntroPhase}
         onBoxTopY={handleBoxTopY}
+        editionNumber={editionNumber}
       />
 
       <div className="ui">

@@ -16,6 +16,7 @@ export default function Card({
   card = null,
   deckTopY = 0.5,
   isMobile = false,
+  introCount = null,
 }) {
   const groupRef = useRef(null);
   const tiltRef = useRef(null);
@@ -82,13 +83,15 @@ export default function Card({
   const introTex = useMemo(() => {
     if (!isIntroCard) return null;
     const intro = card?.intro || {};
-    const introCount = card?.introCount ?? "—";
+    const resolvedCount = introCount ?? card?.introCount ?? "—";
     const bodyLines = Array.isArray(intro.bodyLines) ? intro.bodyLines : [];
     const subtitleLines = Array.isArray(intro.subtitleLines)
       ? intro.subtitleLines
       : [];
     const resolvedBody = bodyLines.map((line) =>
-      typeof line === "string" ? line.replace("{count}", introCount) : ""
+      typeof line === "string"
+        ? line.replace("{count}", String(resolvedCount))
+        : ""
     );
     const introBasePadding =
       Math.min(
@@ -127,6 +130,7 @@ export default function Card({
     W,
     card?.intro,
     card?.introCount,
+    introCount,
     isIntroCard,
   ]);
 

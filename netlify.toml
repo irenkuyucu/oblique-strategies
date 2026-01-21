@@ -12,3 +12,8 @@
   from = "/api/deck/draw"
   to = "/.netlify/functions/deck-draw"
   status = 200
+
+[[redirects]]
+  from = "/api/edition-number"
+  to = "/.netlify/functions/edition-number"
+  status = 200
