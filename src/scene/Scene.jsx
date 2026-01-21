@@ -27,8 +27,17 @@ const LID_TOP_Y = TRAY_H + LID_GAP + TRAY_H + TRAY_T;
 
 const INTRO_CARD = {
   id: "intro",
-  body: "Intro text goes here.",
-  bullets: [],
+  intro: {
+    title: "OBLIQUE STRATEGIES",
+    subtitleLines: [
+      "Over one hundred worthwhile dilemmas",
+      "by BRIAN ENO and PETER SCHMIDT",
+    ],
+    bodyLines: [
+      "Adapted January 2026 in an edition of ∞",
+      "of which this is number: {count}",
+    ],
+  },
 };
 
 const easeOutSine = (t) => Math.sin((t * Math.PI) / 2);

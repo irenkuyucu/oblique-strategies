@@ -1,6 +1,21 @@
 export const CARD_CANVAS_WIDTH = 1024;
 export const CARD_CANVAS_HEIGHT = 640;
 
+const roundedRectPath = (context, x, y, rectW, rectH, radius) => {
+  const r = Math.max(0, Math.min(radius, rectW / 2, rectH / 2));
+  context.beginPath();
+  context.moveTo(x + r, y);
+  context.lineTo(x + rectW - r, y);
+  context.arcTo(x + rectW, y, x + rectW, y + r, r);
+  context.lineTo(x + rectW, y + rectH - r);
+  context.arcTo(x + rectW, y + rectH, x + rectW - r, y + rectH, r);
+  context.lineTo(x + r, y + rectH);
+  context.arcTo(x, y + rectH, x, y + rectH - r, r);
+  context.lineTo(x, y + r);
+  context.arcTo(x, y, x + r, y, r);
+  context.closePath();
+};
+
 export function buildCardCanvas({
   bodyText = "",
   bulletItems = [],
@@ -27,21 +42,6 @@ export function buildCardCanvas({
   );
   const basePadding = radiusPx * 4;
   const padding = bulletItems.length ? basePadding * 1.2 : basePadding;
-
-  const roundedRectPath = (context, x, y, rectW, rectH, radius) => {
-    const r = Math.max(0, Math.min(radius, rectW / 2, rectH / 2));
-    context.beginPath();
-    context.moveTo(x + r, y);
-    context.lineTo(x + rectW - r, y);
-    context.arcTo(x + rectW, y, x + rectW, y + r, r);
-    context.lineTo(x + rectW, y + rectH - r);
-    context.arcTo(x + rectW, y + rectH, x + rectW - r, y + rectH, r);
-    context.lineTo(x + r, y + rectH);
-    context.arcTo(x, y + rectH, x, y + rectH - r, r);
-    context.lineTo(x, y + r);
-    context.arcTo(x, y, x + r, y, r);
-    context.closePath();
-  };
 
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   ctx.save();
@@ -144,6 +144,138 @@ export function buildCardCanvas({
       y += lineHeight;
     }
   }
+
+  ctx.restore();
+  return canvas;
+}
+
+export function buildIntroCardCanvas({
+  title = "OBLIQUE STRATEGIES",
+  subtitleLines = [],
+  bodyLines = [],
+  edgeRadius = 0.08,
+  cardWidth = 3.0,
+  cardHeight = 1.85,
+  width = CARD_CANVAS_WIDTH,
+  height = CARD_CANVAS_HEIGHT,
+  backgroundColor = "#f9f9f4",
+  textColor = "#262626",
+  fontFamily = "system-ui, -apple-system, Segoe UI, Roboto, Arial",
+  fontSize = 48,
+  lineHeight = null,
+  blockGap = 24,
+  paddingPx = null,
+} = {}) {
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+
+  const ctx = canvas.getContext("2d");
+  if (!ctx) {
+    return canvas;
+  }
+
+  const radiusPx = Math.min(
+    (edgeRadius / cardWidth) * width,
+    (edgeRadius / cardHeight) * height
+  );
+  const basePadding = radiusPx * 4;
+  const paddingX = typeof paddingPx === "number" ? paddingPx : basePadding;
+  const paddingY = 0;
+  const resolvedLineHeight = lineHeight || Math.round(fontSize * 1.5);
+
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.save();
+  roundedRectPath(ctx, 0, 0, canvas.width, canvas.height, radiusPx);
+  ctx.clip();
+
+  ctx.fillStyle = backgroundColor;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  ctx.fillStyle = textColor;
+  ctx.textBaseline = "alphabetic";
+  ctx.textAlign = "left";
+
+  const blocks = [];
+  if (title) {
+    blocks.push({
+      lines: [{ text: title, weight: 600 }],
+    });
+  }
+  if (subtitleLines.length) {
+    blocks.push({
+      lines: subtitleLines.map((line) => ({
+        text: line,
+        weight: 400,
+      })),
+    });
+  }
+  if (bodyLines.length) {
+    blocks.push({
+      lines: bodyLines.map((line) => ({
+        text: line,
+        weight: 400,
+      })),
+    });
+  }
+
+  const availableWidth = canvas.width - paddingX * 2;
+
+  let maxWidth = 0;
+  for (const block of blocks) {
+    for (const line of block.lines) {
+      ctx.font = `${line.weight} ${fontSize}px ${fontFamily}`;
+      const width = ctx.measureText(line.text).width;
+      if (width > maxWidth) maxWidth = width;
+    }
+  }
+
+  const x = paddingX + Math.max(0, (availableWidth - maxWidth) / 2);
+
+  const flatLines = [];
+  blocks.forEach((block, blockIndex) => {
+    block.lines.forEach((line, lineIndex) => {
+      flatLines.push({
+        ...line,
+        isBlockEnd:
+          lineIndex === block.lines.length - 1 && blockIndex < blocks.length - 1,
+      });
+    });
+  });
+
+  let baseline = 0;
+  const layout = [];
+  let minTop = Infinity;
+  let maxBottom = -Infinity;
+
+  flatLines.forEach((line) => {
+    ctx.font = `${line.weight} ${fontSize}px ${fontFamily}`;
+    const metrics = ctx.measureText(line.text);
+    const ascent =
+      metrics.actualBoundingBoxAscent ?? Math.round(fontSize * 0.8);
+    const descent =
+      metrics.actualBoundingBoxDescent ?? Math.round(fontSize * 0.2);
+    const top = baseline - ascent;
+    const bottom = baseline + descent;
+    minTop = Math.min(minTop, top);
+    maxBottom = Math.max(maxBottom, bottom);
+    layout.push({
+      ...line,
+      baseline,
+    });
+    baseline += resolvedLineHeight;
+    if (line.isBlockEnd) {
+      baseline += blockGap;
+    }
+  });
+
+  const totalHeight = maxBottom - minTop;
+  const offsetY = (canvas.height - totalHeight) / 2 - minTop;
+
+  layout.forEach((line) => {
+    ctx.font = `${line.weight} ${fontSize}px ${fontFamily}`;
+    ctx.fillText(line.text, x, line.baseline + offsetY);
+  });
 
   ctx.restore();
   return canvas;
