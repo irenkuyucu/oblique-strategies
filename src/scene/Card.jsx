@@ -199,6 +199,16 @@ export default function Card({
     return mode === "presented" ? presented : idle;
   }, [mode, deckTopY]);
 
+  useEffect(() => {
+    if (groupRef.current && groupRef.current.userData.initialized) return;
+    const g = groupRef.current;
+    if (!g) return;
+    g.position.copy(pose.position);
+    g.scale.copy(pose.scale);
+    g.rotation.copy(pose.rotation);
+    g.userData.initialized = true;
+  }, [pose]);
+
   useFrame((_, delta) => {
   const g = groupRef.current;
   if (!g) return;

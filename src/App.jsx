@@ -7,6 +7,8 @@ import "./App.css";
 const HISTORY_KEY = "oblique-history";
 const HISTORY_IMAGE_KEY = "oblique-history-images";
 const INTRO_SEEN_KEY = "oblique-intro-seen";
+const INTRO_COPY_EASE_DURATION = 0.8;
+const easeOutSine = (t) => Math.sin((t * Math.PI) / 2);
 
 function HistoryCard({ card }) {
   const imageSrc = useMemo(() => card?.imageSrc || "", [card?.imageSrc]);
@@ -32,7 +34,12 @@ export default function App() {
   const [introState, setIntroState] = useState("intro");
   const [introPhase, setIntroPhase] = useState("closed");
   const [introCopyTop, setIntroCopyTop] = useState(null);
+  const [introCopyEase, setIntroCopyEase] = useState(0);
   const introSeenRef = useRef(false);
+  const introCopyAnimRef = useRef(null);
+  const introCopyProgressRef = useRef(0);
+  const introCopyLastTimeRef = useRef(null);
+  const introCopyModeRef = useRef(null);
   const { editionNumber } = useEditionNumber();
   const [shuffleSignal, setShuffleSignal] = useState(0);
   const [isShuffling, setIsShuffling] = useState(false);
@@ -233,6 +240,74 @@ export default function App() {
     [overlayHeight]
   );
 
+  const startIntroCopyAnimation = useCallback((mode) => {
+    introCopyModeRef.current = mode;
+    introCopyProgressRef.current = 0;
+    introCopyLastTimeRef.current = null;
+    if (introCopyAnimRef.current) {
+      cancelAnimationFrame(introCopyAnimRef.current);
+      introCopyAnimRef.current = null;
+    }
+
+    const step = (now) => {
+      if (introCopyLastTimeRef.current == null) {
+        introCopyLastTimeRef.current = now;
+      }
+      const delta = (now - introCopyLastTimeRef.current) / 1000;
+      introCopyLastTimeRef.current = now;
+      const next = Math.min(
+        1,
+        introCopyProgressRef.current + delta / INTRO_COPY_EASE_DURATION
+      );
+      introCopyProgressRef.current = next;
+      const eased = easeOutSine(next);
+      setIntroCopyEase(mode === "out" ? 1 - eased : eased);
+      if (next < 1) {
+        introCopyAnimRef.current = requestAnimationFrame(step);
+      }
+    };
+
+    introCopyAnimRef.current = requestAnimationFrame(step);
+  }, []);
+
+  useEffect(() => {
+    const shouldShow =
+      introState === "intro" && typeof introCopyTop === "number";
+
+    if (!shouldShow) {
+      setIntroCopyEase(0);
+      introCopyModeRef.current = null;
+      introCopyProgressRef.current = 0;
+      introCopyLastTimeRef.current = null;
+      if (introCopyAnimRef.current) {
+        cancelAnimationFrame(introCopyAnimRef.current);
+        introCopyAnimRef.current = null;
+      }
+      return;
+    }
+
+    if (introPhase === "closed" && introCopyModeRef.current !== "in") {
+      startIntroCopyAnimation("in");
+      return;
+    }
+
+    if (introPhase === "opening" && introCopyModeRef.current !== "out") {
+      startIntroCopyAnimation("out");
+      return;
+    }
+
+    if (introPhase !== "closed" && introPhase !== "opening") {
+      setIntroCopyEase(0);
+      introCopyModeRef.current = null;
+      introCopyProgressRef.current = 0;
+      introCopyLastTimeRef.current = null;
+      if (introCopyAnimRef.current) {
+        cancelAnimationFrame(introCopyAnimRef.current);
+        introCopyAnimRef.current = null;
+      }
+    }
+  }, [introCopyTop, introPhase, introState, startIntroCopyAnimation]);
+
   return (
     <div className={`app${isShuffling ? " is-shuffling" : ""}`}>
       <Scene
@@ -250,10 +325,14 @@ export default function App() {
       />
 
       <div className="ui">
-        {introState === "intro" && introPhase === "closed" ? (
+        {introState === "intro" &&
+        (introPhase === "closed" || introPhase === "opening") ? (
           <div
             className="intro-copy"
-            style={{ top: introCopyTop ? `${introCopyTop}px` : "50%" }}
+            style={{
+              top: introCopyTop ? `${introCopyTop}px` : "50%",
+              opacity: introCopyTop ? introCopyEase : 0,
+            }}
           >
             <div className="intro-copy-line intro-copy-line--strong">
               IN CASE OF IDEATIONAL EMERGENCY

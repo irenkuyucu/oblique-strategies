@@ -8,22 +8,27 @@ import {
   preloadCardTexture,
 } from "../utils/cardTextureCache";
 
-const TRAY_W = 3.6; // width (x)
-const TRAY_D = 2.4; // depth (z)
-const TRAY_H = 0.7; // wall height (y)
-const TRAY_T = 0.12; // wall thickness
-const DECK_THICKNESS = 0.4;
-const DECK_Y = TRAY_T + 0.18;
-const DECK_TOP_Y = DECK_Y + DECK_THICKNESS / 2;
-const CARD_W = 3.0;
-const CARD_D = 1.85;
-const LID_GAP = 0.04;
-const LID_LIFT = 0.4;
-const LID_OPEN_DURATION = 0.6;
-const LID_SLIDE_DURATION = 1.2;
+const TRAY_W = 3.4; // width (x)
+const TRAY_D = 2.2; // depth (z)
+const TRAY_H = 1.0; // wall height (y)
+const TRAY_T = 0.1; // wall thickness
+const TRAY_GAP = 0.02;
+const OUTER_TRAY_H = (TRAY_H + TRAY_T) / 2;
+const OUTER_TRAY_W = TRAY_W + 2 * TRAY_GAP;
+const OUTER_TRAY_D = TRAY_D + 2 * TRAY_GAP;
+const DECK_H = 0.7;
+const DECK_TOP_Y = TRAY_T + DECK_H;
+const DECK_W = 3.0;
+const DECK_D = 1.85;
+const LID_GAP = 0.05;
+const LID_LIFT = 0.8;
+const LID_OPEN_DURATION = 0.8;
+const LID_SLIDE_DURATION = 1.0;
 const LID_SLIDE_DISTANCE = 4.0;
-const TRAY_BASE_Y = -2.5;
-const LID_TOP_Y = TRAY_H + LID_GAP + TRAY_H + TRAY_T;
+const LID_H = OUTER_TRAY_H;
+const LID_BOTTOM_Y = OUTER_TRAY_H + LID_GAP;
+const LID_TOP_Y = LID_BOTTOM_Y + LID_H;
+const LID_TEXT_Y = LID_BOTTOM_Y + LID_H / 2;
 
 const INTRO_CARD = {
   id: "intro",
@@ -67,7 +72,7 @@ const drawDeckCard = async ({ deckId, allowRedraws }) => {
   return response.json();
 };
 
-function TrayBox({ children, onDeckPointerDown }) {
+function TrayBox({ children, onDeckPointerDown, baseY = -2.5 }) {
   // Floor sits on y=0; walls rise up.
   const floorY = 0;
   const wallY = TRAY_H / 2;
@@ -83,13 +88,15 @@ function TrayBox({ children, onDeckPointerDown }) {
     leatherMap.anisotropy = 8;
   }, [leatherMap]);
 
+  const innerTint = useMemo(() => new THREE.Color(1.6, 1.6, 1.6), []);
+
   const wallMaterialProps = {
     map: leatherMap,
-    color: "#ffffff",
+    color: innerTint,
   };
 
   return (
-    <group position={[0, -2.5, 0]}>
+    <group position={[0, baseY, 0]}>
       {/* Floor */}
       <mesh position={[0, floorY, 0]}>
         <boxGeometry args={[TRAY_W, TRAY_T, TRAY_D]} />
@@ -138,15 +145,91 @@ function TrayBox({ children, onDeckPointerDown }) {
 
       {/* Deck slab inside */}
       <RoundedBox
-        position={[0, DECK_Y, 0]}
-        args={[CARD_W, DECK_THICKNESS, CARD_D]}
+        position={[0, TRAY_T + DECK_H / 2, 0]}
+        args={[DECK_W, DECK_H, DECK_D]}
         radius={0.08}
         smoothness={4}
-        onPointerDown={onDeckPointerDown}
+        onPointerDown={(event) => {
+          const normalY = event.face?.normal?.y ?? 0;
+          if (normalY < 0.9) return;
+          onDeckPointerDown?.(event);
+        }}
       >
         <meshBasicMaterial color="#f9f9f4" />
       </RoundedBox>
       {children}
+    </group>
+  );
+}
+
+function OuterTray() {
+  // Floor sits on y=0; walls rise up.
+  const floorY = 0;
+  const wallY = OUTER_TRAY_H / 2;
+
+  const leatherMap = useTexture("/textures/leather/Leather027_2K-JPG_Color.jpg");
+
+  useEffect(() => {
+    if (!leatherMap) return;
+    leatherMap.colorSpace = THREE.SRGBColorSpace;
+    leatherMap.wrapS = THREE.RepeatWrapping;
+    leatherMap.wrapT = THREE.RepeatWrapping;
+    leatherMap.repeat.set(0.7, 0.7);
+    leatherMap.anisotropy = 8;
+  }, [leatherMap]);
+
+  const wallMaterialProps = {
+    map: leatherMap,
+    color: "#ffffff",
+  };
+
+  return (
+    <group position={[0, -2.5, 0]}>
+      {/* Floor */}
+      <mesh position={[0, floorY, 0]}>
+        <boxGeometry args={[OUTER_TRAY_W, TRAY_T, OUTER_TRAY_D]} />
+        <meshBasicMaterial {...wallMaterialProps} />
+      </mesh>
+
+      {/* Back wall */}
+      <mesh position={[0, wallY, -(OUTER_TRAY_D / 2) + TRAY_T / 2]}>
+        <boxGeometry args={[OUTER_TRAY_W, OUTER_TRAY_H, TRAY_T]} />
+        <meshBasicMaterial {...wallMaterialProps} side={THREE.FrontSide} />
+      </mesh>
+      <mesh position={[0, wallY, -(OUTER_TRAY_D / 2) + TRAY_T / 2]}>
+        <boxGeometry args={[OUTER_TRAY_W, OUTER_TRAY_H, TRAY_T]} />
+        <meshBasicMaterial {...wallMaterialProps} side={THREE.BackSide} />
+      </mesh>
+
+      {/* Front wall */}
+      <mesh position={[0, wallY, OUTER_TRAY_D / 2 - TRAY_T / 2]}>
+        <boxGeometry args={[OUTER_TRAY_W, OUTER_TRAY_H, TRAY_T]} />
+        <meshBasicMaterial {...wallMaterialProps} side={THREE.FrontSide} />
+      </mesh>
+      <mesh position={[0, wallY, OUTER_TRAY_D / 2 - TRAY_T / 2]}>
+        <boxGeometry args={[OUTER_TRAY_W, OUTER_TRAY_H, TRAY_T]} />
+        <meshBasicMaterial {...wallMaterialProps} side={THREE.BackSide} />
+      </mesh>
+
+      {/* Left wall */}
+      <mesh position={[-(OUTER_TRAY_W / 2) + TRAY_T / 2, wallY, 0]}>
+        <boxGeometry args={[TRAY_T, OUTER_TRAY_H, OUTER_TRAY_D]} />
+        <meshBasicMaterial {...wallMaterialProps} side={THREE.FrontSide} />
+      </mesh>
+      <mesh position={[-(OUTER_TRAY_W / 2) + TRAY_T / 2, wallY, 0]}>
+        <boxGeometry args={[TRAY_T, OUTER_TRAY_H, OUTER_TRAY_D]} />
+        <meshBasicMaterial {...wallMaterialProps} side={THREE.BackSide} />
+      </mesh>
+
+      {/* Right wall */}
+      <mesh position={[OUTER_TRAY_W / 2 - TRAY_T / 2, wallY, 0]}>
+        <boxGeometry args={[TRAY_T, OUTER_TRAY_H, OUTER_TRAY_D]} />
+        <meshBasicMaterial {...wallMaterialProps} side={THREE.FrontSide} />
+      </mesh>
+      <mesh position={[OUTER_TRAY_W / 2 - TRAY_T / 2, wallY, 0]}>
+        <boxGeometry args={[TRAY_T, OUTER_TRAY_H, OUTER_TRAY_D]} />
+        <meshBasicMaterial {...wallMaterialProps} side={THREE.BackSide} />
+      </mesh>
     </group>
   );
 }
@@ -158,14 +241,13 @@ function TrayLid({
   onLidSlid,
 }) {
   const groupRef = useRef(null);
-  const baseY = TRAY_BASE_Y;
+  const baseY = -2.5;
   const openProgressRef = useRef(0);
   const slideProgressRef = useRef(0);
   const openedNotifiedRef = useRef(false);
-  const lidBottomY = TRAY_H + LID_GAP;
-  const lidWallY = lidBottomY + TRAY_H / 2;
-  const lidTotalH = TRAY_H + TRAY_T;
-  const lidCenterY = lidBottomY + lidTotalH / 2;
+  const lidBottomY = LID_BOTTOM_Y;
+  const lidWallY = LID_TEXT_Y;
+  const lidCenterY = lidBottomY + LID_H / 2;
   const leatherMap = useTexture("/textures/leather/Leather027_2K-JPG_Color.jpg");
 
   const titleTexture = useMemo(() => {
@@ -318,7 +400,7 @@ function TrayLid({
         openProgressRef.current + delta / LID_OPEN_DURATION
       );
       openProgressRef.current = next;
-      group.position.y = baseY + LID_LIFT * next;
+      group.position.y = baseY + LID_LIFT * easeOutSine(next);
       if (next >= 1 && !openedNotifiedRef.current) {
         openedNotifiedRef.current = true;
         onLidOpened?.();
@@ -351,14 +433,16 @@ function TrayLid({
       }}
     >
       <mesh position={[0, lidCenterY, 0]} material={lidMaterial}>
-        <boxGeometry args={[TRAY_W, lidTotalH, TRAY_D]} />
+        <boxGeometry args={[OUTER_TRAY_W, LID_H, OUTER_TRAY_D]} />
       </mesh>
 
       <mesh
-        position={[0, lidWallY, TRAY_D / 2 + 0.001]}
+        position={[0, lidWallY, OUTER_TRAY_D / 2 + 0.001]}
         material={titleMaterial}
       >
-        <planeGeometry args={[TRAY_W * 0.92, (TRAY_W * 0.92) / 4]} />
+        <planeGeometry
+          args={[OUTER_TRAY_W * 0.92, (OUTER_TRAY_W * 0.92) / 4]}
+        />
       </mesh>
     </group>
   );
@@ -386,7 +470,7 @@ function SceneContent({
 
   useEffect(() => {
     if (!onBoxTopY) return;
-    const worldY = yOffset + trayScale * (TRAY_BASE_Y + LID_TOP_Y);
+    const worldY = yOffset + trayScale * (-2.5 + LID_TOP_Y);
     const projected = new THREE.Vector3(0, worldY, 0);
     projected.project(camera);
     const screenY = (1 - (projected.y + 1) / 2) * size.height;
@@ -397,7 +481,8 @@ function SceneContent({
 
   return (
     <group position={[0, yOffset, 0]} scale={trayScale}>
-      <TrayBox onDeckPointerDown={onDeckPointerDown}>
+      <OuterTray />
+      <TrayBox onDeckPointerDown={onDeckPointerDown} baseY={-2.5 + TRAY_T}>
         <Card
           mode={mode}
           card={currentCard}
