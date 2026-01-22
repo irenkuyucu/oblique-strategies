@@ -5,12 +5,18 @@ import {
   CARD_TEXTURE_SETTINGS,
   getCardTexture,
 } from "../utils/cardTextureCache";
+import {
+  buildIntroCardCanvas,
+  CARD_CANVAS_HEIGHT,
+  CARD_CANVAS_WIDTH,
+} from "../utils/cardCanvas";
 
 export default function Card({
   mode = "idle",
   card = null,
   deckTopY = 0.5,
   isMobile = false,
+  introCount = null,
 }) {
   const groupRef = useRef(null);
   const tiltRef = useRef(null);
@@ -36,9 +42,13 @@ export default function Card({
   const PRESENT_Y = isMobile ? 4.15 : 4.25;
   const IDLE_LIFT = 0.002;
   const TEXT_INSET = 0;
+  const INTRO_FONT_SIZE = 48;
+  const INTRO_BLOCK_GAP = 32;
+  const INTRO_LINE_HEIGHT = Math.round(INTRO_FONT_SIZE * 1.5);
 
   const bodyText = typeof card?.body === "string" ? card.body : "";
   const bulletItems = Array.isArray(card?.bullets) ? card.bullets : [];
+  const isIntroCard = card?.id === "intro" && card?.intro;
 
   // Base materials
   const matFront = useMemo(
@@ -59,6 +69,7 @@ export default function Card({
 
   // Canvas texture for the front
   const textTex = useMemo(() => {
+    if (isIntroCard) return null;
     return getCardTexture({
       bodyText,
       bulletItems,
@@ -67,16 +78,70 @@ export default function Card({
       cardHeight: H,
       backgroundColor: BACKGROUND_COLOR,
     });
-  }, [BACKGROUND_COLOR, EDGE_RADIUS, H, W, bodyText, bulletItems]);
+  }, [BACKGROUND_COLOR, EDGE_RADIUS, H, W, bodyText, bulletItems, isIntroCard]);
+
+  const introTex = useMemo(() => {
+    if (!isIntroCard) return null;
+    const intro = card?.intro || {};
+    const resolvedCount = introCount ?? card?.introCount ?? "—";
+    const bodyLines = Array.isArray(intro.bodyLines) ? intro.bodyLines : [];
+    const subtitleLines = Array.isArray(intro.subtitleLines)
+      ? intro.subtitleLines
+      : [];
+    const resolvedBody = bodyLines.map((line) =>
+      typeof line === "string"
+        ? line.replace("{count}", String(resolvedCount))
+        : ""
+    );
+    const introBasePadding =
+      Math.min(
+        (EDGE_RADIUS / W) * CARD_CANVAS_WIDTH,
+        (EDGE_RADIUS / H) * CARD_CANVAS_HEIGHT
+      ) * 4;
+    const canvas = buildIntroCardCanvas({
+      title: intro.title || "",
+      subtitleLines,
+      bodyLines: resolvedBody,
+      edgeRadius: EDGE_RADIUS,
+      cardWidth: W,
+      cardHeight: H,
+      backgroundColor: BACKGROUND_COLOR,
+      textColor: "#262626",
+      fontSize: INTRO_FONT_SIZE,
+      lineHeight: INTRO_LINE_HEIGHT,
+      blockGap: INTRO_BLOCK_GAP,
+      paddingPx: introBasePadding * 0.8,
+    });
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.anisotropy = 8;
+    texture.generateMipmaps = false;
+    texture.minFilter = THREE.LinearFilter;
+    texture.magFilter = THREE.LinearFilter;
+    texture.needsUpdate = true;
+    return texture;
+  }, [
+    BACKGROUND_COLOR,
+    EDGE_RADIUS,
+    H,
+    INTRO_BLOCK_GAP,
+    INTRO_FONT_SIZE,
+    INTRO_LINE_HEIGHT,
+    W,
+    card?.intro,
+    card?.introCount,
+    introCount,
+    isIntroCard,
+  ]);
 
   const matFrontWithText = useMemo(() => {
     const m = matFront.clone();
-    m.map = textTex;
+    m.map = isIntroCard ? introTex : textTex;
     m.transparent = true;
     m.alphaTest = 0.01;
     m.needsUpdate = true;
     return m;
-  }, [matFront, textTex]);
+  }, [introTex, isIntroCard, matFront, textTex]);
 
   const bodyGeometry = useMemo(() => {
     const r = Math.min(EDGE_RADIUS, W / 2, H / 2);
@@ -110,6 +175,12 @@ export default function Card({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  useEffect(() => {
+    return () => {
+      introTex?.dispose?.();
+    };
+  }, [introTex]);
+
   // Poses
   const pose = useMemo(() => {
     const idle = {
@@ -127,6 +198,16 @@ export default function Card({
 
     return mode === "presented" ? presented : idle;
   }, [mode, deckTopY]);
+
+  useEffect(() => {
+    if (groupRef.current && groupRef.current.userData.initialized) return;
+    const g = groupRef.current;
+    if (!g) return;
+    g.position.copy(pose.position);
+    g.scale.copy(pose.scale);
+    g.rotation.copy(pose.rotation);
+    g.userData.initialized = true;
+  }, [pose]);
 
   useFrame((_, delta) => {
   const g = groupRef.current;
