@@ -52,6 +52,10 @@ body,
   justify-content: flex-start;
 }
 
+.header-title {
+  font-weight: 400;
+}
+
 .footer-overlay {
   bottom: 0;
   justify-content: space-between;
@@ -262,6 +266,10 @@ body,
 
   .header-overlay {
     justify-content: center;
+  }
+
+  .header-title {
+    font-weight: 600;
   }
 
   .footer-overlay {
