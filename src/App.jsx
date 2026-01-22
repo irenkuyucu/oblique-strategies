@@ -156,12 +156,6 @@ export default function App() {
     const firstFocusable = focusables[0];
     const lastFocusable = focusables[focusables.length - 1];
 
-    if (firstFocusable) {
-      firstFocusable.focus();
-    } else {
-      modal.focus();
-    }
-
     const handleKeyDown = (event) => {
       if (event.code === "Space" || event.key === " ") {
         event.preventDefault();

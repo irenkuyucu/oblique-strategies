@@ -39,7 +39,7 @@ const INTRO_CARD = {
       "by BRIAN ENO and PETER SCHMIDT",
     ],
     bodyLines: [
-      "Adapted January 2026 in an edition of ∞",
+      "Adapted in 2026 as an open edition",
       "of which this is number: {count}",
     ],
   },
