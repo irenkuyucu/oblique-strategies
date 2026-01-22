@@ -19,9 +19,9 @@ This app is an unofficial, non-commercial digital adaptation of the First Editio
 
 ## Tech stack
 - React + Vite
-- @react-three/fiber + three + @react-three/drei for the 3D scene
-- Netlify Functions for the deck API
-- Upstash Redis for persistent deck state in production
+- three.js + @react-three/fiber + @react-three/drei for the 3D scene
+- Netlify Functions for the deck and edition number APIs
+- Upstash Redis for persistent deck state and edition numbering in production
 
 ## Local development
 ```bash
@@ -35,6 +35,7 @@ The Vite dev server includes a local in-memory `/api/deck` and `/api/deck/draw` 
 Netlify is configured via `netlify.toml` and exposes:
 - `/api/deck` -> `netlify/functions/deck.js`
 - `/api/deck/draw` -> `netlify/functions/deck-draw.js`
+- `/api/edition-number` -> `netlify/functions/edition-number.js`
 
 Environment variables required for production:
 - `UPSTASH_REDIS_REST_URL`
@@ -45,12 +46,13 @@ Environment variables required for production:
 - `src/scene/Scene.jsx` - 3D scene and deck API calls
 - `src/scene/Card.jsx` - 3D card mesh, texture, and interaction
 - `src/utils/cardCanvas.js` - canvas renderer for card text
+- `src/utils/useEditionNumber.js` - client-side edition number retrieval and caching
 - `netlify/cards-data.js` - card list and metadata
 - `netlify/cards-logic.js` - shuffle and card lookup utilities
-- `netlify/functions/` - serverless deck endpoints backed by Upstash Redis for deck state
+- `netlify/functions/` - serverless deck endpoints backed by Upstash Redis for deck state and edition numbering
 
 ## Credits and copyright
-All credit for the original Oblique Strategies goes to Brian Eno and Peter Schmidt.
+All credit for the original Oblique Strategies and subsequent editions goes to Brian Eno and Peter Schmidt.
 
 This app was built by Iren Can Kuyucu as a small passion project. I came across the strategies a while back, and wanted a simple, beautiful way to carry them with me.
 
