@@ -198,10 +198,20 @@ export default function App() {
     const cardKey = card?.id
       ? String(card.id)
       : `${bodyText}-${bulletItems.join("|")}`;
-    setHistory((prev) => [
-      { ...card, historyKey: cardKey },
-      ...prev,
-    ]);
+    setHistory((prev) => {
+      const next = [{ ...card, historyKey: cardKey }, ...prev].slice(0, 50);
+      setHistoryImages((prevImages) => {
+        const allowedKeys = new Set(next.map((item) => item.historyKey));
+        const nextImages = {};
+        Object.keys(prevImages).forEach((key) => {
+          if (allowedKeys.has(key)) {
+            nextImages[key] = prevImages[key];
+          }
+        });
+        return nextImages;
+      });
+      return next;
+    });
 
     setHistoryImages((prev) => {
       if (prev[cardKey]) return prev;
@@ -329,9 +339,9 @@ export default function App() {
             }}
           >
             <div className="intro-copy-line intro-copy-line--strong">
-              IN CASE OF IDEATIONAL EMERGENCY
+              IN CASE OF CREATIVE EMERGENCY
             </div>
-            <div className="intro-copy-line">OPEN BOX</div>
+            <div className="intro-copy-line">OPEN THE BOX</div>
           </div>
         ) : null}
         <header className="overlay header-overlay">
@@ -395,7 +405,7 @@ export default function App() {
               </button>
               <div className="about-content">
                 <div className="about-block about-title">
-                  About Oblique Strategies Web App
+                  About Oblique Strategies
                 </div>
                 <div className="about-block">
                   <div className="about-subheading">
