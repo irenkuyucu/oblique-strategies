@@ -286,12 +286,12 @@ body,
   .about-modal {
     width: 90vw;
     height: 65vh;
-    padding: 24px 24px;
+    padding: 24px 20px;
   }
 
   .about-close {
-    top: 16px;
-    right: 16px;
+    top: 24px;
+    right: 20px;
   }
 
   .about-title {
@@ -305,12 +305,13 @@ body,
   .about-body,
   .about-link {
     font-size: 15px;
+    line-height: 1.45;
   }
 
   .history-modal {
     width: 90vw;
     height: 65vh;
-    padding: 24px 24px;
+    padding: 24px 20px;
   }
 
   .about-content,
