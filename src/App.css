@@ -176,6 +176,7 @@ body,
 .history-title {
   font-size: 20px;
   font-weight: 600;
+  line-height: 1;
 }
 
 .history-clear {
@@ -185,6 +186,7 @@ body,
   font: inherit;
   font-weight: 400;
   font-size: 20px;
+  line-height: 1;
   cursor: pointer;
   padding: 0;
   text-decoration: none;
@@ -221,6 +223,7 @@ body,
 .about-title {
   font-size: 20px;
   font-weight: 600;
+  line-height: 1;
 }
 
 .about-subheading {
@@ -300,8 +303,8 @@ body,
   }
 
   .about-close img {
-    width: 17px;
-    height: 17px;
+    width: 18px;
+    height: 18px;
   }
 
   .modal-header {
@@ -318,6 +321,7 @@ body,
 
   .about-title {
     font-size: 17px;
+    line-height: 1;
   }
 
   .about-subheading {
@@ -343,10 +347,12 @@ body,
 
   .history-title {
     font-size: 17px;
+    line-height: 1;
   }
 
   .history-clear {
     font-size: 17px;
+    line-height: 1;
   }
 
   .history-grid {
