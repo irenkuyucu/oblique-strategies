@@ -395,18 +395,18 @@ export default function App() {
               ref={aboutModalRef}
               tabIndex={-1}
             >
-              <button
-                type="button"
-                className="about-close"
-                aria-label="Close About popup"
-                onClick={handleCloseModals}
-              >
-                <img src="/icons/close.svg" alt="" aria-hidden="true" />
-              </button>
+              <div className="modal-header">
+                <div className="about-title">About Oblique Strategies</div>
+                <button
+                  type="button"
+                  className="about-close"
+                  aria-label="Close About popup"
+                  onClick={handleCloseModals}
+                >
+                  <img src="/icons/close.svg" alt="" aria-hidden="true" />
+                </button>
+              </div>
               <div className="about-content">
-                <div className="about-block about-title">
-                  About Oblique Strategies
-                </div>
                 <div className="about-block">
                   <div className="about-subheading">
                     What is Oblique Strategies?
@@ -510,16 +510,8 @@ export default function App() {
               ref={historyModalRef}
               tabIndex={-1}
             >
-              <button
-                type="button"
-                className="about-close"
-                aria-label="Close Draw History popup"
-                onClick={handleCloseModals}
-              >
-                <img src="/icons/close.svg" alt="" aria-hidden="true" />
-              </button>
-              <div className="history-content">
-                <div className="history-header">
+              <div className="modal-header">
+                <div className="modal-header-left">
                   <div className="history-title">Draw History</div>
                   <button
                     type="button"
@@ -529,6 +521,16 @@ export default function App() {
                     (<span className="history-clear-label">Clear</span>)
                   </button>
                 </div>
+                <button
+                  type="button"
+                  className="about-close"
+                  aria-label="Close Draw History popup"
+                  onClick={handleCloseModals}
+                >
+                  <img src="/icons/close.svg" alt="" aria-hidden="true" />
+                </button>
+              </div>
+              <div className="history-content">
                 <div className="history-grid">
                   {history.length ? (
                     history.map((card, index) => (

@@ -149,6 +149,16 @@ body,
   height: 20px;
 }
 
+.modal-header {
+  margin-bottom: 32px;
+}
+
+.modal-header-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .about-content {
   display: flex;
   flex-direction: column;
@@ -161,12 +171,6 @@ body,
   flex-direction: column;
   gap: 32px;
   text-align: left;
-}
-
-.history-header {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
 }
 
 .history-title {
@@ -290,8 +294,26 @@ body,
   }
 
   .about-close {
-    top: 24px;
-    right: 20px;
+    position: static;
+    top: auto;
+    right: auto;
+  }
+
+  .about-close img {
+    width: 17px;
+    height: 17px;
+  }
+
+  .modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+
+  .modal-header-left {
+    align-items: center;
   }
 
   .about-title {
