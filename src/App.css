@@ -115,7 +115,7 @@ body,
   height: 75vh;
   background: #f9f9f4;
   border-radius: 8px;
-  padding: 60px;
+  padding: 48px 56px;
   box-sizing: border-box;
   overflow: auto;
 }
@@ -126,7 +126,7 @@ body,
   height: 75vh;
   background: #f9f9f4;
   border-radius: 8px;
-  padding: 60px;
+  padding: 48px 56px;
   box-sizing: border-box;
   overflow: auto;
 }
@@ -286,7 +286,7 @@ body,
   .about-modal {
     width: 90vw;
     height: 65vh;
-    padding: 40px 20px;
+    padding: 24px 24px;
   }
 
   .about-close {
@@ -295,7 +295,7 @@ body,
   }
 
   .about-title {
-    font-size: 18px;
+    font-size: 17px;
   }
 
   .about-subheading {
@@ -304,26 +304,31 @@ body,
 
   .about-body,
   .about-link {
-    font-size: 14px;
+    font-size: 15px;
   }
 
   .history-modal {
     width: 90vw;
     height: 65vh;
-    padding: 40px 20px;
+    padding: 24px 24px;
+  }
+
+  .about-content,
+  .history-content {
+    gap: 24px;
   }
 
   .history-title {
-    font-size: 18px;
+    font-size: 17px;
   }
 
   .history-clear {
-    font-size: 18px;
+    font-size: 17px;
   }
 
   .history-grid {
     grid-template-columns: 1fr;
-    row-gap: 32px;
+    row-gap: 24px;
   }
 
 }
