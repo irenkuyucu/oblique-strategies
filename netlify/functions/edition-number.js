@@ -5,9 +5,25 @@ const redis = new Redis({
   token: process.env.UPSTASH_REDIS_REST_TOKEN,
 });
 
+const EDITION_COUNTER_KEY = "editionCounter";
+const EDITION_EPOCH_KEY = "editionEpoch";
+
 const headers = {
   "Content-Type": "application/json",
   "Cache-Control": "no-store",
+};
+
+const formatEpoch = () => new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
+
+const ensureEditionEpoch = async () => {
+  const existing = await redis.get(EDITION_EPOCH_KEY);
+  if (typeof existing === "string" && existing.length) {
+    return existing;
+  }
+
+  const nextEpoch = formatEpoch();
+  await redis.set(EDITION_EPOCH_KEY, nextEpoch);
+  return nextEpoch;
 };
 
 export const handler = async (event) => {
@@ -21,11 +37,20 @@ export const handler = async (event) => {
   }
 
   try {
-    const editionNumber = await redis.incr("editionCounter");
+    const editionEpoch = await ensureEditionEpoch();
+    if (method === "GET") {
+      return {
+        statusCode: 200,
+        headers,
+        body: JSON.stringify({ editionEpoch }),
+      };
+    }
+
+    const editionNumber = await redis.incr(EDITION_COUNTER_KEY);
     return {
       statusCode: 200,
       headers,
-      body: JSON.stringify({ editionNumber }),
+      body: JSON.stringify({ editionNumber, editionEpoch }),
     };
   } catch (error) {
     return {
