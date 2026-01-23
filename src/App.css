@@ -115,7 +115,7 @@ body,
   height: 75vh;
   background: #f9f9f4;
   border-radius: 8px;
-  padding: 60px;
+  padding: 48px 56px;
   box-sizing: border-box;
   overflow: auto;
 }
@@ -126,7 +126,7 @@ body,
   height: 75vh;
   background: #f9f9f4;
   border-radius: 8px;
-  padding: 60px;
+  padding: 48px 56px;
   box-sizing: border-box;
   overflow: auto;
 }
@@ -149,6 +149,16 @@ body,
   height: 20px;
 }
 
+.modal-header {
+  margin-bottom: 32px;
+}
+
+.modal-header-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .about-content {
   display: flex;
   flex-direction: column;
@@ -163,15 +173,10 @@ body,
   text-align: left;
 }
 
-.history-header {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-}
-
 .history-title {
   font-size: 20px;
   font-weight: 600;
+  line-height: 1;
 }
 
 .history-clear {
@@ -181,6 +186,7 @@ body,
   font: inherit;
   font-weight: 400;
   font-size: 20px;
+  line-height: 1;
   cursor: pointer;
   padding: 0;
   text-decoration: none;
@@ -217,6 +223,7 @@ body,
 .about-title {
   font-size: 20px;
   font-weight: 600;
+  line-height: 1;
 }
 
 .about-subheading {
@@ -286,16 +293,35 @@ body,
   .about-modal {
     width: 90vw;
     height: 65vh;
-    padding: 40px 20px;
+    padding: 24px 20px;
   }
 
   .about-close {
-    top: 16px;
-    right: 16px;
+    position: static;
+    top: auto;
+    right: auto;
+  }
+
+  .about-close img {
+    width: 18px;
+    height: 18px;
+  }
+
+  .modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+
+  .modal-header-left {
+    align-items: center;
   }
 
   .about-title {
-    font-size: 18px;
+    font-size: 17px;
+    line-height: 1;
   }
 
   .about-subheading {
@@ -304,26 +330,34 @@ body,
 
   .about-body,
   .about-link {
-    font-size: 14px;
+    font-size: 15px;
+    line-height: 1.45;
   }
 
   .history-modal {
     width: 90vw;
     height: 65vh;
-    padding: 40px 20px;
+    padding: 24px 20px;
+  }
+
+  .about-content,
+  .history-content {
+    gap: 24px;
   }
 
   .history-title {
-    font-size: 18px;
+    font-size: 17px;
+    line-height: 1;
   }
 
   .history-clear {
-    font-size: 18px;
+    font-size: 17px;
+    line-height: 1;
   }
 
   .history-grid {
     grid-template-columns: 1fr;
-    row-gap: 32px;
+    row-gap: 24px;
   }
 
 }

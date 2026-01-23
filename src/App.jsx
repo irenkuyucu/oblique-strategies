@@ -46,6 +46,8 @@ export default function App() {
   const shuffleTimeoutRef = useRef(null);
   const aboutModalRef = useRef(null);
   const historyModalRef = useRef(null);
+  const uiRef = useRef(null);
+  const pendingFocusResetRef = useRef(false);
 
   useEffect(() => {
     return () => {
@@ -140,6 +142,11 @@ export default function App() {
   const handleCloseModals = () => {
     setIsAboutOpen(false);
     setIsHistoryOpen(false);
+    pendingFocusResetRef.current = true;
+    const activeElement = document.activeElement;
+    if (activeElement instanceof HTMLElement) {
+      activeElement.blur();
+    }
   };
 
   useEffect(() => {
@@ -148,13 +155,17 @@ export default function App() {
     const modal = isAboutOpen ? aboutModalRef.current : historyModalRef.current;
     if (!modal) return undefined;
 
+    const activeElement = document.activeElement;
+    if (activeElement instanceof HTMLElement && !modal.contains(activeElement)) {
+      activeElement.blur();
+    }
+
     const focusableSelector =
       'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
-    const focusables = Array.from(modal.querySelectorAll(focusableSelector)).filter(
-      (el) => !el.hasAttribute("disabled")
-    );
-    const firstFocusable = focusables[0];
-    const lastFocusable = focusables[focusables.length - 1];
+    const getFocusables = () =>
+      Array.from(modal.querySelectorAll(focusableSelector)).filter(
+        (el) => !el.hasAttribute("disabled")
+      );
 
     const handleKeyDown = (event) => {
       if (event.code === "Space" || event.key === " ") {
@@ -169,25 +180,75 @@ export default function App() {
         return;
       }
 
-      if (event.key !== "Tab" || focusables.length === 0) return;
+      if (event.key !== "Tab") return;
+
+      const focusables = getFocusables();
+      if (focusables.length === 0) {
+        event.preventDefault();
+        modal.focus();
+        return;
+      }
+
+      const firstFocusable = focusables[0];
+      const lastFocusable = focusables[focusables.length - 1];
+      const activeElement = document.activeElement;
+      const isInModal = modal.contains(activeElement);
 
       if (event.shiftKey) {
-        if (document.activeElement === firstFocusable) {
+        if (!isInModal || activeElement === firstFocusable) {
           event.preventDefault();
           lastFocusable.focus();
         }
         return;
       }
 
-      if (document.activeElement === lastFocusable) {
+      if (!isInModal || activeElement === lastFocusable) {
         event.preventDefault();
         firstFocusable.focus();
       }
     };
 
-    modal.addEventListener("keydown", handleKeyDown);
+    document.addEventListener("keydown", handleKeyDown, true);
     return () => {
-      modal.removeEventListener("keydown", handleKeyDown);
+      document.removeEventListener("keydown", handleKeyDown, true);
+    };
+  }, [isAboutOpen, isHistoryOpen]);
+
+  useEffect(() => {
+    if (isAboutOpen || isHistoryOpen || !pendingFocusResetRef.current) {
+      return undefined;
+    }
+
+    const focusableSelector =
+      'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
+    const uiRoot = uiRef.current;
+    if (!uiRoot) return undefined;
+
+    const handleKeyDown = (event) => {
+      if (event.key !== "Tab") return;
+      const focusables = Array.from(uiRoot.querySelectorAll(focusableSelector)).filter(
+        (el) => !el.hasAttribute("disabled")
+      );
+      if (focusables.length) {
+        event.preventDefault();
+        focusables[0].focus();
+      }
+      pendingFocusResetRef.current = false;
+      document.removeEventListener("keydown", handleKeyDown, true);
+      document.removeEventListener("pointerdown", handlePointerDown, true);
+    };
+
+    const handlePointerDown = () => {
+      pendingFocusResetRef.current = false;
+      document.removeEventListener("keydown", handleKeyDown, true);
+      document.removeEventListener("pointerdown", handlePointerDown, true);
+    };
+
+    document.addEventListener("keydown", handleKeyDown, true);
+    document.addEventListener("pointerdown", handlePointerDown, true);
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown, true);
+      document.removeEventListener("pointerdown", handlePointerDown, true);
     };
   }, [isAboutOpen, isHistoryOpen]);
 
@@ -328,7 +389,7 @@ export default function App() {
         editionNumber={editionNumber}
       />
 
-      <div className="ui">
+      <div className="ui" ref={uiRef}>
         {introState === "intro" &&
         (introPhase === "closed" || introPhase === "opening") ? (
           <div
@@ -395,18 +456,18 @@ export default function App() {
               ref={aboutModalRef}
               tabIndex={-1}
             >
-              <button
-                type="button"
-                className="about-close"
-                aria-label="Close About popup"
-                onClick={handleCloseModals}
-              >
-                <img src="/icons/close.svg" alt="" aria-hidden="true" />
-              </button>
+              <div className="modal-header">
+                <div className="about-title">About Oblique Strategies</div>
+                <button
+                  type="button"
+                  className="about-close"
+                  aria-label="Close About popup"
+                  onClick={handleCloseModals}
+                >
+                  <img src="/icons/close.svg" alt="" aria-hidden="true" />
+                </button>
+              </div>
               <div className="about-content">
-                <div className="about-block about-title">
-                  About Oblique Strategies
-                </div>
                 <div className="about-block">
                   <div className="about-subheading">
                     What is Oblique Strategies?
@@ -510,16 +571,8 @@ export default function App() {
               ref={historyModalRef}
               tabIndex={-1}
             >
-              <button
-                type="button"
-                className="about-close"
-                aria-label="Close Draw History popup"
-                onClick={handleCloseModals}
-              >
-                <img src="/icons/close.svg" alt="" aria-hidden="true" />
-              </button>
-              <div className="history-content">
-                <div className="history-header">
+              <div className="modal-header">
+                <div className="modal-header-left">
                   <div className="history-title">Draw History</div>
                   <button
                     type="button"
@@ -529,6 +582,16 @@ export default function App() {
                     (<span className="history-clear-label">Clear</span>)
                   </button>
                 </div>
+                <button
+                  type="button"
+                  className="about-close"
+                  aria-label="Close Draw History popup"
+                  onClick={handleCloseModals}
+                >
+                  <img src="/icons/close.svg" alt="" aria-hidden="true" />
+                </button>
+              </div>
+              <div className="history-content">
                 <div className="history-grid">
                   {history.length ? (
                     history.map((card, index) => (
