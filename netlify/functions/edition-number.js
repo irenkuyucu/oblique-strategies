@@ -13,13 +13,15 @@ const headers = {
   "Cache-Control": "no-store",
 };
 
+const formatEpoch = () => new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
+
 const ensureEditionEpoch = async () => {
   const existing = await redis.get(EDITION_EPOCH_KEY);
   if (typeof existing === "string" && existing.length) {
     return existing;
   }
 
-  const nextEpoch = new Date().toISOString();
+  const nextEpoch = formatEpoch();
   await redis.set(EDITION_EPOCH_KEY, nextEpoch);
   return nextEpoch;
 };
