@@ -31,6 +31,13 @@ npm run dev
 
 The Vite dev server includes a local in-memory `/api/deck` and `/api/deck/draw` implementation (see `vite.config.js`), so you can run the app without Redis locally.
 
+Useful checks during development:
+```bash
+npm run lint
+npm run test
+npm run build
+```
+
 ## Deployment
 Netlify is configured via `netlify.toml` and exposes:
 - `/api/deck` -> `netlify/functions/deck.js`
@@ -42,14 +49,25 @@ Environment variables required for production:
 - `UPSTASH_REDIS_REST_TOKEN`
 
 ## Project structure
-- `src/App.jsx` - overlays, history, about modal, and localStorage persistence
-- `src/scene/Scene.jsx` - 3D scene and deck API calls
+- `src/App.jsx` - high-level app orchestration and scene/modal wiring
+- `src/components/` - presentational UI components (`AboutModal`, `HistoryModal`, `FooterNav`)
+- `src/hooks/` - app-level state hooks (`useHistoryStore`, `useModalAccessibility`, `useIntroCopyAnimation`)
+- `src/scene/Scene.jsx` - 3D scene composition and interaction wiring
+- `src/scene/useDeckSession.js` - deck create/draw/prefetch/shuffle orchestration
+- `src/scene/useSceneStateMachine.js` - intro/main state transition logic
 - `src/scene/Card.jsx` - 3D card mesh, texture, and interaction
-- `src/utils/cardCanvas.js` - canvas renderer for card text
+- `src/utils/cardCanvas.js` - canvas renderer for card text and intro card copy
+- `src/utils/cardTextureCache.js` - cached card texture generation for scene performance
 - `src/utils/useEditionNumber.js` - client-side edition number retrieval and caching
 - `netlify/cards-data.js` - card list and metadata
 - `netlify/cards-logic.js` - shuffle and card lookup utilities
 - `netlify/functions/` - serverless deck endpoints backed by Upstash Redis for deck state and edition numbering
+
+## Testing
+Lightweight tests run with Node's built-in test runner:
+- `netlify/cards-data.test.js` - card data invariants (ids/content expectations)
+- `netlify/cards-logic.test.js` - shuffle and card lookup behavior
+- `netlify/functions/handlers.test.js` - request method/body validation paths
 
 ## Credits and copyright
 All credit for the original Oblique Strategies and subsequent editions goes to Brian Eno and Peter Schmidt.
