@@ -1,5 +1,8 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Scene from "./scene/Scene";
+import AboutModal from "./components/AboutModal";
+import FooterNav from "./components/FooterNav";
+import HistoryModal from "./components/HistoryModal";
 import { buildCardCanvas } from "./utils/cardCanvas";
 import { useEditionNumber } from "./utils/useEditionNumber";
 import "./App.css";
@@ -9,20 +12,6 @@ const HISTORY_IMAGE_KEY = "oblique-history-images";
 const INTRO_SEEN_KEY = "oblique-intro-seen";
 const INTRO_COPY_EASE_DURATION = 0.8;
 const easeOutSine = (t) => Math.sin((t * Math.PI) / 2);
-
-function HistoryCard({ card }) {
-  const imageSrc = useMemo(() => card?.imageSrc || "", [card?.imageSrc]);
-
-  return (
-    <div className="history-card">
-      <img
-        className="history-card-image"
-        src={imageSrc}
-        alt={card?.body || "Drawn card"}
-      />
-    </div>
-  );
-}
 
 export default function App() {
   // const [allowRedraws, setAllowRedraws] = useState(false);
@@ -409,214 +398,27 @@ export default function App() {
           <div className="header-title">Oblique Strategies</div>
         </header>
 
-        <footer className="overlay footer-overlay">
-          <div className="footer-left">© 1975 Brian Eno / Peter Schmidt</div>
-          <div className="footer-links" aria-label="Footer links">
-            <button
-              type="button"
-              className="footer-link"
-              onClick={handleOpenAbout}
-              disabled={isShuffling}
-            >
-              <span className="footer-link-label">About</span>
-            </button>
-            <button
-              type="button"
-              className={`footer-link footer-link--shuffle${
-                isShuffling ? " is-shuffling" : ""
-              }`}
-              onClick={handleShuffle}
-              disabled={isShuffling}
-            >
-              <span className="footer-link-label">
-                {isShuffling ? "Shuffling..." : "Shuffle Deck"}
-              </span>
-            </button>
-            <button
-              type="button"
-              className="footer-link"
-              disabled={isShuffling}
-              onClick={handleOpenHistory}
-            >
-              <span className="footer-link-label">History</span>
-            </button>
-          </div>
-        </footer>
+        <FooterNav
+          isShuffling={isShuffling}
+          onOpenAbout={handleOpenAbout}
+          onShuffle={handleShuffle}
+          onOpenHistory={handleOpenHistory}
+        />
 
-        {isAboutOpen ? (
-          <div
-            className="about-backdrop"
-            role="dialog"
-            aria-modal="true"
-            onClick={handleCloseModals}
-          >
-            <div
-              className="about-modal"
-              onClick={(event) => event.stopPropagation()}
-              ref={aboutModalRef}
-              tabIndex={-1}
-            >
-              <div className="modal-header">
-                <div className="about-title">About Oblique Strategies</div>
-                <button
-                  type="button"
-                  className="about-close"
-                  aria-label="Close About popup"
-                  onClick={handleCloseModals}
-                >
-                  <img src="/icons/close.svg" alt="" aria-hidden="true" />
-                </button>
-              </div>
-              <div className="about-content">
-                <div className="about-block">
-                  <div className="about-subheading">
-                    What is Oblique Strategies?
-                  </div>
-                  <div className="about-body">
-                    Oblique Strategies is a set of creative prompts conceived by
-                    Brian Eno and Peter Schmidt, first published in 1975. Each
-                    card offers a brief, often cryptic instruction meant to jolt
-                    you out of habitual thinking. The deck has been a quiet
-                    companion to musicians, writers, designers, and others for
-                    decades, helping them find unexpected paths forward in
-                    creative pursuits.
-                    <br />
-                    <br />
-                    Curious? Read more about the history of Oblique Strategies
-                    on Wikipedia:
-                    <br />
-                    <a
-                      className="about-link"
-                      href="https://en.wikipedia.org/wiki/Oblique_Strategies"
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      https://en.wikipedia.org/wiki/Oblique_Strategies
-                    </a>
-                    <br />
-                    <br />
-                    Want a real deck? You can buy the official Fifth Edition
-                    here:
-                    <br />
-                    <a
-                      className="about-link"
-                      href="https://enoshop.co.uk/products/oblique-strategies"
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      https://enoshop.co.uk/products/oblique-strategies
-                    </a>
-                  </div>
-                </div>
-                <div className="about-block">
-                  <div className="about-subheading">How to use this app?</div>
-                  <div className="about-body">
-                    Tap or click the deck to reveal a prompt. Sit with it for a
-                    moment, and see how it might apply to what you're working
-                    on. Use it as a nudge to shift your perspective, make a
-                    choice, or get unstuck. If it doesn't spark anything, draw
-                    again. There are no "correct" readings, only new directions
-                    and possibilities.
-                  </div>
-                </div>
-                <div className="about-block">
-                  <div className="about-subheading">
-                    Credits and copyright
-                  </div>
-                  <div className="about-body">
-                    All credit for the original Oblique Strategies and
-                    subsequent editions goes to Brian Eno and Peter Schmidt.
-                    This is an unofficial, non-commercial digital adaptation of
-                    the First Edition and is not affiliated with or endorsed by
-                    the original creators or rights holders.
-                  </div>
-                </div>
-                <div className="about-block">
-                  <div className="about-subheading">Who built this app?</div>
-                  <div className="about-body">
-                    This app was built by Iren Can Kuyucu as a small passion
-                    project. I came across the strategies a while back, and
-                    wanted a simple, beautiful way to carry them with me.
-                    <br />
-                    <br />
-                    Questions, thoughts, or just want to say hi? You can reach
-                    me at{" "}
-                    <a
-                      className="about-link"
-                      href="mailto:icankuyucu@gmail.com"
-                    >
-                      icankuyucu@gmail.com
-                    </a>
-                    .
-                    <br />
-                    <br />
-                    Made with love in Istanbul, January 2026.
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        ) : null}
+        <AboutModal
+          isOpen={isAboutOpen}
+          onClose={handleCloseModals}
+          modalRef={aboutModalRef}
+        />
 
-        {isHistoryOpen ? (
-          <div
-            className="about-backdrop"
-            role="dialog"
-            aria-modal="true"
-            onClick={handleCloseModals}
-          >
-            <div
-              className="history-modal"
-              onClick={(event) => event.stopPropagation()}
-              ref={historyModalRef}
-              tabIndex={-1}
-            >
-              <div className="modal-header">
-                <div className="modal-header-left">
-                  <div className="history-title">Draw History</div>
-                  <button
-                    type="button"
-                    className="history-clear"
-                    onClick={handleClearHistory}
-                  >
-                    (<span className="history-clear-label">Clear</span>)
-                  </button>
-                </div>
-                <button
-                  type="button"
-                  className="about-close"
-                  aria-label="Close Draw History popup"
-                  onClick={handleCloseModals}
-                >
-                  <img src="/icons/close.svg" alt="" aria-hidden="true" />
-                </button>
-              </div>
-              <div className="history-content">
-                <div className="history-grid">
-                  {history.length ? (
-                    history.map((card, index) => (
-                      <HistoryCard
-                        card={{
-                          ...card,
-                          imageSrc:
-                            historyImages[card.historyKey] ||
-                            historyImages[String(card.id)] ||
-                            "",
-                        }}
-                        key={`${card.historyKey || card.id}-${index}`}
-                      />
-                    ))
-                  ) : (
-                    <div className="history-empty about-body">
-                      No cards to show. Your history will appear here after you
-                      draw a card.
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
-          </div>
-        ) : null}
+        <HistoryModal
+          isOpen={isHistoryOpen}
+          onClose={handleCloseModals}
+          onClearHistory={handleClearHistory}
+          history={history}
+          historyImages={historyImages}
+          modalRef={historyModalRef}
+        />
       </div>
     </div>
   );

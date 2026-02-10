@@ -46,8 +46,14 @@ export default function Card({
   const INTRO_BLOCK_GAP = 32;
   const INTRO_LINE_HEIGHT = Math.round(INTRO_FONT_SIZE * 1.5);
 
-  const bodyText = typeof card?.body === "string" ? card.body : "";
-  const bulletItems = Array.isArray(card?.bullets) ? card.bullets : [];
+  const bodyText = useMemo(
+    () => (typeof card?.body === "string" ? card.body : ""),
+    [card?.body]
+  );
+  const bulletItems = useMemo(
+    () => (Array.isArray(card?.bullets) ? card.bullets : []),
+    [card?.bullets]
+  );
   const isIntroCard = card?.id === "intro" && card?.intro;
 
   // Base materials
@@ -197,7 +203,7 @@ export default function Card({
     };
 
     return mode === "presented" ? presented : idle;
-  }, [mode, deckTopY]);
+  }, [mode, deckTopY, PRESENT_Y]);
 
   useEffect(() => {
     if (groupRef.current && groupRef.current.userData.initialized) return;
@@ -236,7 +242,6 @@ export default function Card({
 
       // If not dragging, spring back to neutral
       if (!draggingRef.current) {
-        const settle = ease * 0.25;
         t.userData.yaw = THREE.MathUtils.lerp(targetYaw, 0, ease);
         t.userData.pitch = THREE.MathUtils.lerp(targetPitch, 0, ease);
       }

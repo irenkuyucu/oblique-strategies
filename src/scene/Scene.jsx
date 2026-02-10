@@ -1,12 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import Card from "./Card";
+import useDeckSession from "./useDeckSession";
+import useSceneStateMachine from "./useSceneStateMachine";
 import * as THREE from "three";
 import { RoundedBox, useTexture } from "@react-three/drei";
-import {
-  CARD_TEXTURE_SETTINGS,
-  preloadCardTexture,
-} from "../utils/cardTextureCache";
 
 const TRAY_W = 3.4; // width (x)
 const TRAY_D = 2.2; // depth (z)
@@ -46,31 +44,6 @@ const INTRO_CARD = {
 };
 
 const easeOutSine = (t) => Math.sin((t * Math.PI) / 2);
-
-const createDeck = async () => {
-  const response = await fetch("/api/deck", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    cache: "no-store",
-  });
-  if (!response.ok) {
-    throw new Error(`Failed to create deck (${response.status})`);
-  }
-  return response.json();
-};
-
-const drawDeckCard = async ({ deckId, allowRedraws }) => {
-  const response = await fetch("/api/deck/draw", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    cache: "no-store",
-    body: JSON.stringify({ deckId, allowRedraws }),
-  });
-  if (!response.ok) {
-    throw new Error(`Failed to draw card (${response.status})`);
-  }
-  return response.json();
-};
 
 function TrayBox({ children, onDeckPointerDown, baseY = -2.5 }) {
   // Floor sits on y=0; walls rise up.
@@ -516,160 +489,33 @@ export default function Scene({
   onBoxTopY,
   editionNumber,
 }) {
-  // Minimal state to drive Card pose
-  const [mode, setMode] = useState("idle"); // "idle" | "presented"
-  const [currentCard, setCurrentCard] = useState(null);
-  const [deckId, setDeckId] = useState(null);
   const [isMobile, setIsMobile] = useState(false);
-  const drawingRef = useRef(false);
-  const prefetchedRef = useRef(null);
-  const prefetchingRef = useRef(false);
-  const prefetchEpochRef = useRef(0);
-  const lastShuffleRef = useRef(0);
+  const { mode, currentCard, drawCard, hideCard, presentCard } = useDeckSession({
+    onCardDrawn,
+    shuffleSignal,
+  });
 
-  const clearPrefetch = useCallback(() => {
-    prefetchedRef.current = null;
-    prefetchingRef.current = false;
-  }, []);
+  const handleShowIntroCard = useCallback(() => {
+    presentCard(INTRO_CARD);
+  }, [presentCard]);
 
-  const drawCard = useCallback(async () => {
-    if (drawingRef.current) return;
-    drawingRef.current = true;
-    prefetchEpochRef.current += 1;
-
-    try {
-      const prefetched = prefetchedRef.current;
-      if (prefetched?.card) {
-        prefetchedRef.current = null;
-        if (prefetched.deckId && prefetched.deckId !== deckId) {
-          setDeckId(prefetched.deckId);
-        }
-        setCurrentCard(prefetched.card);
-        setMode("presented");
-        onCardDrawn?.(prefetched.card);
-        return;
-      }
-
-      if (!deckId) {
-        const payload = await createDeck();
-        if (!payload.card) return;
-        setDeckId(payload.deckId);
-        setCurrentCard(payload.card);
-        setMode("presented");
-        onCardDrawn?.(payload.card);
-        return;
-      }
-
-      let payload = await drawDeckCard({ deckId, allowRedraws: false });
-      if (payload.exhausted) {
-        payload = await createDeck();
-        setDeckId(payload.deckId);
-      }
-      if (!payload.card) return;
-      setCurrentCard(payload.card);
-      setMode("presented");
-      onCardDrawn?.(payload.card);
-    } catch (error) {
-      console.error("Failed to draw card", error);
-    } finally {
-      drawingRef.current = false;
-    }
-  }, [deckId, onCardDrawn]);
-
-  const handleLidPointerDown = useCallback(() => {
-    if (introState !== "intro") return;
-    if (introPhase !== "closed") return;
-    setIntroPhase("opening");
-  }, [introPhase, introState]);
-
-  const handleLidOpened = useCallback(() => {
-    if (introPhase !== "opening") return;
-    setIntroPhase("sliding");
-  }, [introPhase]);
-
-  const handleLidSlid = useCallback(() => {
-    if (introPhase !== "sliding") return;
-    setIntroPhase("card");
-    setCurrentCard(INTRO_CARD);
-    setMode("presented");
-  }, [introPhase]);
-
-  const prefetchNext = useCallback(async () => {
-    if (prefetchingRef.current) return;
-    if (prefetchedRef.current) return;
-    prefetchingRef.current = true;
-    const requestEpoch = prefetchEpochRef.current;
-    const primeTexture = (card) => {
-      const bodyText = typeof card?.body === "string" ? card.body : "";
-      const bulletItems = Array.isArray(card?.bullets) ? card.bullets : [];
-      preloadCardTexture({
-        bodyText,
-        bulletItems,
-        ...CARD_TEXTURE_SETTINGS,
-      });
-    };
-
-    try {
-      let activeDeckId = deckId;
-      if (!activeDeckId) {
-        const payload = await createDeck();
-        if (!payload.card) return;
-        if (prefetchEpochRef.current !== requestEpoch) return;
-        activeDeckId = payload.deckId;
-        setDeckId(activeDeckId);
-        primeTexture(payload.card);
-        prefetchedRef.current = {
-          card: payload.card,
-          deckId: activeDeckId,
-          allowRedraws: false,
-        };
-        return;
-      }
-
-      let payload = await drawDeckCard({
-        deckId: activeDeckId,
-        allowRedraws: false,
-      });
-      if (prefetchEpochRef.current !== requestEpoch) return;
-      if (payload.exhausted) {
-        payload = await createDeck();
-        if (!payload.card) return;
-        if (prefetchEpochRef.current !== requestEpoch) return;
-        activeDeckId = payload.deckId;
-        setDeckId(activeDeckId);
-      }
-      if (!payload.card) return;
-      primeTexture(payload.card);
-      prefetchedRef.current = {
-        card: payload.card,
-        deckId: activeDeckId,
-        allowRedraws: false,
-      };
-    } catch (error) {
-      console.error("Failed to prefetch card", error);
-    } finally {
-      prefetchingRef.current = false;
-    }
-  }, [deckId]);
-
-  const handlePrimaryAction = useCallback(() => {
-    if (isShuffling || isModalOpen) return;
-    if (introState === "intro") {
-      if (introPhase !== "card") return;
-      if (mode === "presented") {
-        setMode("idle");
-        return;
-      }
-      setIntroState("main");
-      void drawCard();
-      return;
-    }
-    if (mode === "presented") {
-      setMode("idle");
-      return;
-    }
-    void drawCard();
-  }, [drawCard, introPhase, introState, isModalOpen, isShuffling, mode]);
+  const {
+    handleLidPointerDown,
+    handleLidOpened,
+    handleLidSlid,
+    handlePrimaryAction,
+  } = useSceneStateMachine({
+    introState,
+    introPhase,
+    setIntroState,
+    setIntroPhase,
+    isShuffling,
+    isModalOpen,
+    mode,
+    drawCard,
+    onHideCard: hideCard,
+    onShowIntroCard: handleShowIntroCard,
+  });
 
   useEffect(() => {
     const onKeyDown = (e) => {
@@ -695,35 +541,6 @@ export default function Scene({
     media.addListener(handleChange);
     return () => media.removeListener(handleChange);
   }, []);
-
-  useEffect(() => {
-    clearPrefetch();
-    void prefetchNext();
-  }, [clearPrefetch, prefetchNext]);
-
-  useEffect(() => {
-    if (!shuffleSignal || shuffleSignal === lastShuffleRef.current) return;
-    lastShuffleRef.current = shuffleSignal;
-    drawingRef.current = false;
-    prefetchEpochRef.current += 1;
-    clearPrefetch();
-    setDeckId(null);
-    setCurrentCard(null);
-    setMode("idle");
-    void prefetchNext();
-  }, [shuffleSignal, clearPrefetch, prefetchNext]);
-
-  useEffect(() => {
-    if (mode === "presented") {
-      void prefetchNext();
-    }
-  }, [mode, prefetchNext]);
-
-  useEffect(() => {
-    if (mode === "idle" && !currentCard) {
-      void prefetchNext();
-    }
-  }, [currentCard, mode, prefetchNext]);
 
   const trayScale = isMobile ? 0.8 : 1;
 
