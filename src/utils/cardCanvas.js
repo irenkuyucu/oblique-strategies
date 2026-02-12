@@ -181,7 +181,6 @@ export function buildIntroCardCanvas({
   );
   const basePadding = radiusPx * 4;
   const paddingX = typeof paddingPx === "number" ? paddingPx : basePadding;
-  const paddingY = 0;
   const resolvedLineHeight = lineHeight || Math.round(fontSize * 1.5);
 
   ctx.clearRect(0, 0, canvas.width, canvas.height);
