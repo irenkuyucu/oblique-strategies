@@ -33,9 +33,7 @@ The Vite dev server includes a local in-memory `/api/deck` and `/api/deck/draw` 
 
 Useful checks during development:
 ```bash
-npm run lint
-npm run test
-npm run build
+npm run verify
 ```
 
 ## Deployment
@@ -65,9 +63,9 @@ Environment variables required for production:
 
 ## Testing
 Lightweight tests run with Node's built-in test runner:
-- `netlify/cards-data.test.js` - card data invariants (ids/content expectations)
-- `netlify/cards-logic.test.js` - shuffle and card lookup behavior
-- `netlify/functions/handlers.test.js` - request method/body validation paths
+- `netlify/tests/cards-data.test.js` - card data invariants (ids/content expectations)
+- `netlify/tests/cards-logic.test.js` - shuffle and card lookup behavior
+- `netlify/tests/handlers.test.js` - request method/body validation paths
 
 ## Credits and copyright
 All credit for the original Oblique Strategies and subsequent editions goes to Brian Eno and Peter Schmidt.

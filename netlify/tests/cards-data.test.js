@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CARDS } from "./cards-data.js";
+import { CARDS } from "../cards-data.js";
 
 const INTENTIONALLY_BLANK_CARD_IDS = new Set([114]);
 

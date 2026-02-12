@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { handler as deckHandler } from "./deck.js";
-import { handler as drawHandler } from "./deck-draw.js";
+import { handler as deckHandler } from "../functions/deck.js";
+import { handler as drawHandler } from "../functions/deck-draw.js";
 
 test("deck handler rejects non-POST methods", async () => {
   const response = await deckHandler({ httpMethod: "GET" });

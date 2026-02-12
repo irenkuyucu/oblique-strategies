@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CARDS } from "./cards-data.js";
-import { drawRandomCard, getCardById, shuffledIds } from "./cards-logic.js";
+import { CARDS } from "../cards-data.js";
+import { drawRandomCard, getCardById, shuffledIds } from "../cards-logic.js";
 
 test("getCardById returns the matching card", () => {
   const card = getCardById(13);
