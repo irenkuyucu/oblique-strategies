@@ -22,3 +22,9 @@ yarn-error.log*
 # Local Netlify folder
 .netlify
 deno.lock
+
+# local API database
+.data/
+
+# python
+__pycache__/

@@ -2,75 +2,33 @@
 
 A web-based Oblique Strategies deck with a tactile, 3D experience.
 
+Try it at [**oblique.iren.is**](https://oblique.iren.is/)
+
 ## What this is
 Oblique Strategies is a set of creative prompts conceived by Brian Eno and Peter Schmidt, first published in 1975. Each card offers a brief, often cryptic instruction meant to jolt you out of habitual thinking. The deck has been a quiet companion to musicians, writers, designers, and others for decades, helping them find unexpected paths forward in creative pursuits.
 
 This app is an unofficial, non-commercial digital adaptation of the First Edition and is not affiliated with or endorsed by the original creators or rights holders.
 
 - Read more about Oblique Strategies: https://en.wikipedia.org/wiki/Oblique_Strategies
-
 - Buy the official deck: https://enoshop.co.uk/products/oblique-strategies
 
-## How to use
+## How to use the app
 - Tap or click the deck (or press Space) to draw a prompt.
-- Drag the revealed card to play with it.
+- Drag the revealed card to play around with it.
+- Open History to revisit cards you have drawn.
 - Use Shuffle to reset the deck.
-- Open History to revisit cards you have drawn (stored locally in your browser).
 
-## Tech stack
-- React + Vite
-- three.js + @react-three/fiber + @react-three/drei for the 3D scene
-- Netlify Functions for the deck and edition number APIs
-- Upstash Redis for persistent deck state and edition numbering in production
+The intro card carries your own edition number. Everyone who opens the app gets the next one.
 
-## Local development
-```bash
-npm install
-npm run dev
-```
+## Under the hood
+The deck lives in a small 3D scene that runs right in your browser: a card box you tap to draw from, and cards you can drag and tilt in your hand. The scene is built with three.js, a library for 3D graphics on the web, brought into React through React Three Fiber and Drei. Each card's text is lettered onto it as it's drawn, rather than stored as a picture. The site is built with Vite.
 
-The Vite dev server includes a local in-memory `/api/deck` and `/api/deck/draw` implementation (see `vite.config.js`), so you can run the app without Redis locally.
-
-Useful checks during development:
-```bash
-npm run verify
-```
-
-## Deployment
-Netlify is configured via `netlify.toml` and exposes:
-- `/api/deck` -> `netlify/functions/deck.js`
-- `/api/deck/draw` -> `netlify/functions/deck-draw.js`
-- `/api/edition-number` -> `netlify/functions/edition-number.js`
-
-Environment variables required for production:
-- `UPSTASH_REDIS_REST_URL`
-- `UPSTASH_REDIS_REST_TOKEN`
-
-## Project structure
-- `src/App.jsx` - high-level app orchestration and scene/modal wiring
-- `src/components/` - presentational UI components (`AboutModal`, `HistoryModal`, `FooterNav`)
-- `src/hooks/` - app-level state hooks (`useHistoryStore`, `useModalAccessibility`, `useIntroCopyAnimation`)
-- `src/scene/Scene.jsx` - 3D scene composition and interaction wiring
-- `src/scene/useDeckSession.js` - deck create/draw/prefetch/shuffle orchestration
-- `src/scene/useSceneStateMachine.js` - intro/main state transition logic
-- `src/scene/Card.jsx` - 3D card mesh, texture, and interaction
-- `src/utils/cardCanvas.js` - canvas renderer for card text and intro card copy
-- `src/utils/cardTextureCache.js` - cached card texture generation for scene performance
-- `src/utils/useEditionNumber.js` - client-side edition number retrieval and caching
-- `netlify/cards-data.js` - card list and metadata
-- `netlify/cards-logic.js` - shuffle and card lookup utilities
-- `netlify/functions/` - serverless deck endpoints backed by Upstash Redis for deck state and edition numbering
-
-## Testing
-Lightweight tests run with Node's built-in test runner:
-- `netlify/tests/cards-data.test.js` - card data invariants (ids/content expectations)
-- `netlify/tests/cards-logic.test.js` - shuffle and card lookup behavior
-- `netlify/tests/handlers.test.js` - request method/body validation paths
+Behind the scenes, a small Python server shuffles a fresh deck for each visitor and deals it one card at a time, so nothing repeats until you've seen all 114. It also keeps count of the edition numbers. It uses only Python's built-in tools, and it stores what it needs in SQLite, a database that lives in a single file.
 
 ## Credits and copyright
 All credit for the original Oblique Strategies and subsequent editions goes to Brian Eno and Peter Schmidt.
 
-This app was built by Iren Can Kuyucu as a small passion project. I came across the strategies a while back, and wanted a simple, beautiful way to carry them with me.
+I built this app as a small passion project. I came across the strategies a while back, and wanted a simple, beautiful way to carry them with me.
 
 Questions, thoughts, or just want to say hi? You can reach me at icankuyucu@gmail.com.
 

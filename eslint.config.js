@@ -37,7 +37,7 @@ export default defineConfig([
     },
   },
   {
-    files: ['netlify/**/*.{js,jsx}', 'vite.config.js'],
+    files: ['vite.config.js'],
     extends: [js.configs.recommended],
     languageOptions: {
       ecmaVersion: 'latest',
