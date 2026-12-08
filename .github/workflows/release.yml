@@ -1,0 +1,51 @@
+name: Release
+
+# Publishing a GitHub release builds that tag and attaches the bundle:
+# the built site (dist/) and the API (server/), plus its SHA-256.
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  bundle:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - run: npm ci
+
+      - name: Lint, test and build
+        run: npm run verify
+
+      - name: Pack
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          name="oblique-strategies-$TAG.tar.gz"
+          tar --create --gzip --file "$name" --owner=0 --group=0 --sort=name \
+            --exclude=server/tests --exclude=__pycache__ dist server
+          sha256sum "$name" > "$name.sha256"
+          tar --list --file "$name"
+
+      - name: Attach to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber \
+            "oblique-strategies-$TAG.tar.gz" "oblique-strategies-$TAG.tar.gz.sha256"
